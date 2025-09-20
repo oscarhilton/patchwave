@@ -1,6 +1,18 @@
 "use client";
 
 import React, { useCallback, useMemo, useState } from "react";
+
+// Simple debounce utility
+function debounce<T extends (...args: any[]) => void>(
+  func: T,
+  wait: number
+): T {
+  let timeout: NodeJS.Timeout;
+  return ((...args: any[]) => {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => func(...args), wait);
+  }) as T;
+}
 import {
   ReactFlow,
   Background,
@@ -8,6 +20,7 @@ import {
   MiniMap,
   useNodesState,
   useEdgesState,
+  useViewport,
   addEdge,
   Connection,
   Edge,
@@ -36,7 +49,7 @@ import { useCollaboration } from "../hooks/useCollaboration";
 import { CollaborationToolbar } from "./CollaborationToolbar";
 import { UserPresence } from "./UserPresence";
 
-// Define node types
+// Define node types outside component to prevent recreation
 const nodeTypes: NodeTypes = {
   base: BaseNode,
   oscillator: OscillatorNode,
@@ -46,7 +59,7 @@ const nodeTypes: NodeTypes = {
   visual: VisualNode,
 };
 
-// Define edge types
+// Define edge types outside component to prevent recreation
 const edgeTypes: EdgeTypes = {};
 
 interface FlowEditorProps {
@@ -60,26 +73,30 @@ interface FlowEditorProps {
 export function FlowEditor({
   className,
   roomId = "default-room",
-  userId = "user-" + Date.now(),
+  userId,
   userName = "Anonymous",
   enableCollaboration = true,
 }: FlowEditorProps) {
+  // Generate a stable userId if not provided
+  const userIdRef = React.useRef<string>();
+  if (!userIdRef.current) {
+    userIdRef.current =
+      userId || "user-" + Math.random().toString(36).substr(2, 9);
+  }
+  const stableUserId = userIdRef.current;
   const {
-    nodes,
-    edges,
-    selectedNodes,
-    selectedEdges,
     viewport,
     isGridVisible,
     snapToGrid,
     gridSize,
-    setNodes,
-    setEdges,
-    onConnect,
     setSelectedNodes,
     setSelectedEdges,
     setViewport,
   } = useFlowStore();
+
+  // Initialize ReactFlow state as single source of truth
+  const [nodes, setNodes, onNodesChange] = useNodesState([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState([]);
 
   // Audio engine integration
   const {
@@ -87,40 +104,21 @@ export function FlowEditor({
     isContextSuspended,
     latency,
     error: audioError,
-    transportState,
     syncNodes,
     syncEdges,
     resumeContext,
-    updateNodeParameter,
-    play,
-    pause,
-    stop,
-    record,
-    setBPM,
-    getBPM,
-    setTimeSignature,
-    getTimeSignature,
-    setLoopPoints,
-    toggleLoop,
-    toggleMetronome,
   } = useAudioEngine({
     autoInitialize: true,
-    onTransportChange: (state) => {
-      console.log('Transport state changed:', state);
+    onTransportChange: state => {
+      console.log("Transport state changed:", state);
     },
   });
 
   // Visual engine integration
   const {
     isInitialized: isVisualInitialized,
-    isRendering: isVisualRendering,
-    error: visualError,
     performanceStats,
     updateAudioData,
-    addVisualNode,
-    removeVisualNode,
-    updateVisualNode,
-    setVisualParameter,
   } = useVisualEngine({
     width: 400,
     height: 300,
@@ -130,6 +128,20 @@ export function FlowEditor({
     targetFPS: 60,
     autoInitialize: true,
   });
+
+  // Memoize collaboration options to prevent re-initialization
+  const collaborationOptions = React.useMemo(
+    () => ({
+      roomId,
+      userId: stableUserId,
+      userName,
+      userColor: "#3b82f6",
+      websocketUrl: "ws://localhost:1234",
+      enableOffline: true,
+      autoConnect: enableCollaboration,
+    }),
+    [roomId, stableUserId, userName, enableCollaboration]
+  );
 
   // Collaboration integration
   const {
@@ -143,19 +155,7 @@ export function FlowEditor({
     disconnect: disconnectCollaboration,
     setNodes: setCollaborationNodes,
     setEdges: setCollaborationEdges,
-    setViewport: setCollaborationViewport,
-    setCursor,
-    setSelection,
-    clearSelection,
-  } = useCollaboration({
-    roomId,
-    userId,
-    userName,
-    userColor: "#3b82f6",
-    websocketUrl: "ws://localhost:1234",
-    enableOffline: true,
-    autoConnect: enableCollaboration,
-  });
+  } = useCollaboration(collaborationOptions);
 
   const [contextMenu, setContextMenu] = useState<{
     x: number;
@@ -164,38 +164,92 @@ export function FlowEditor({
     edgeId?: string;
   } | null>(null);
 
-  const [nodesState, setNodesState, onNodesChange] = useNodesState(nodes);
-  const [edgesState, setEdgesState, onEdgesChange] = useEdgesState(edges);
+  const reactFlowViewport = useViewport();
 
-  // Update store when local state changes
-  React.useEffect(() => {
-    setNodes(nodesState);
-  }, [nodesState, setNodes]);
+  // Debounced persistence for store operations
+  const debouncedSaveNodes = React.useMemo(
+    () =>
+      debounce((nodesToSave: Node[]) => {
+        console.log(
+          "💾 FlowEditor: Saving nodes to store:",
+          nodesToSave.length,
+          "nodes"
+        );
+        // TODO: Implement store persistence when needed
+      }, 1000),
+    []
+  );
 
-  React.useEffect(() => {
-    setEdges(edgesState);
-  }, [edgesState, setEdges]);
+  const debouncedSaveEdges = React.useMemo(
+    () =>
+      debounce((edgesToSave: Edge[]) => {
+        console.log(
+          "💾 FlowEditor: Saving edges to store:",
+          edgesToSave.length,
+          "edges"
+        );
+        // TODO: Implement store persistence when needed
+      }, 1000),
+    []
+  );
 
-  // Sync with audio engine when nodes or edges change
+  // Sync with audio engine when nodes or edges change (with throttling)
+  const lastNodesRef = React.useRef<string>("");
+  const lastEdgesRef = React.useRef<string>("");
+
   React.useEffect(() => {
     if (isAudioInitialized) {
-      syncNodes(nodesState);
+      const nodesString = JSON.stringify(nodes);
+      if (nodesString !== lastNodesRef.current) {
+        console.log(
+          "🔗 FlowEditor: Syncing nodes to audio engine:",
+          nodes.length,
+          "nodes"
+        );
+        syncNodes(nodes);
+        lastNodesRef.current = nodesString;
+        // Trigger debounced persistence
+        debouncedSaveNodes(nodes);
+      }
     }
-  }, [nodesState, isAudioInitialized, syncNodes]);
+  }, [nodes, isAudioInitialized, syncNodes, debouncedSaveNodes]);
 
   React.useEffect(() => {
     if (isAudioInitialized) {
-      syncEdges(edgesState);
+      const edgesString = JSON.stringify(edges);
+      if (edgesString !== lastEdgesRef.current) {
+        console.log(
+          "🔗 FlowEditor: Syncing edges to audio engine:",
+          edges.length,
+          "edges"
+        );
+        syncEdges(edges);
+        lastEdgesRef.current = edgesString;
+        // Trigger debounced persistence
+        debouncedSaveEdges(edges);
+      }
     }
-  }, [edgesState, isAudioInitialized, syncEdges]);
+  }, [edges, isAudioInitialized, syncEdges, debouncedSaveEdges]);
 
-  // Sync with collaboration when nodes or edges change
+  // Sync with collaboration when nodes or edges change (with throttling)
+  const lastCollaborationNodesRef = React.useRef<string>("");
+  const lastCollaborationEdgesRef = React.useRef<string>("");
+
   React.useEffect(() => {
     if (isCollaborationInitialized && enableCollaboration) {
-      setCollaborationNodes(nodesState);
+      const nodesString = JSON.stringify(nodes);
+      if (nodesString !== lastCollaborationNodesRef.current) {
+        console.log(
+          "🔗 FlowEditor: Syncing nodes to collaboration:",
+          nodes.length,
+          "nodes"
+        );
+        setCollaborationNodes(nodes);
+        lastCollaborationNodesRef.current = nodesString;
+      }
     }
   }, [
-    nodesState,
+    nodes,
     isCollaborationInitialized,
     enableCollaboration,
     setCollaborationNodes,
@@ -203,48 +257,59 @@ export function FlowEditor({
 
   React.useEffect(() => {
     if (isCollaborationInitialized && enableCollaboration) {
-      setCollaborationEdges(edgesState);
+      const edgesString = JSON.stringify(edges);
+      if (edgesString !== lastCollaborationEdgesRef.current) {
+        console.log(
+          "🔗 FlowEditor: Syncing edges to collaboration:",
+          edges.length,
+          "edges"
+        );
+        setCollaborationEdges(edges);
+        lastCollaborationEdgesRef.current = edgesString;
+      }
     }
   }, [
-    edgesState,
+    edges,
     isCollaborationInitialized,
     enableCollaboration,
     setCollaborationEdges,
   ]);
 
-  // Sync collaboration state back to local state
+  // Sync collaboration state back to local state (simplified)
   React.useEffect(() => {
     if (
-      isCollaborationInitialized &&
-      enableCollaboration &&
-      collaborationFlowState
+      !isCollaborationInitialized ||
+      !enableCollaboration ||
+      !collaborationFlowState
     ) {
-      // Only update if the collaboration state is different from local state
-      if (
-        JSON.stringify(collaborationFlowState.nodes) !==
-        JSON.stringify(nodesState)
-      ) {
-        setNodes(collaborationFlowState.nodes);
-      }
-      if (
-        JSON.stringify(collaborationFlowState.edges) !==
-        JSON.stringify(edgesState)
-      ) {
-        setEdges(collaborationFlowState.edges);
-      }
-      if (
-        JSON.stringify(collaborationFlowState.viewport) !==
-        JSON.stringify(viewport)
-      ) {
-        setViewport(collaborationFlowState.viewport);
-      }
+      return;
+    }
+
+    // Only update if the collaboration state is different from local state
+    if (
+      JSON.stringify(collaborationFlowState.nodes) !== JSON.stringify(nodes)
+    ) {
+      console.log("🔄 FlowEditor: Syncing nodes from collaboration");
+      setNodes(collaborationFlowState.nodes);
+    }
+    if (
+      JSON.stringify(collaborationFlowState.edges) !== JSON.stringify(edges)
+    ) {
+      console.log("🔄 FlowEditor: Syncing edges from collaboration");
+      setEdges(collaborationFlowState.edges);
+    }
+    if (
+      JSON.stringify(collaborationFlowState.viewport) !==
+      JSON.stringify(viewport)
+    ) {
+      setViewport(collaborationFlowState.viewport);
     }
   }, [
     collaborationFlowState,
     isCollaborationInitialized,
     enableCollaboration,
-    nodesState,
-    edgesState,
+    nodes,
+    edges,
     viewport,
     setNodes,
     setEdges,
@@ -253,9 +318,11 @@ export function FlowEditor({
 
   const onConnectHandler = useCallback(
     (connection: Connection) => {
-      onConnect(connection);
+      console.log("🔗 FlowEditor: onConnectHandler called with:", connection);
+      // Update ReactFlow state directly
+      setEdges(edges => addEdge(connection, edges));
     },
-    [onConnect]
+    [setEdges]
   );
 
   const onSelectionChange = useCallback(
@@ -266,12 +333,91 @@ export function FlowEditor({
     [setSelectedNodes, setSelectedEdges]
   );
 
-  const onViewportChange = useCallback(
-    (viewport: any) => {
-      setViewport(viewport);
+  // Drag and drop handlers for adding nodes from NodeLibrary
+  const onDrop = useCallback(
+    (event: React.DragEvent) => {
+      console.log("🎯 onDrop triggered", {
+        event: event,
+        clientX: event.clientX,
+        clientY: event.clientY,
+        target: event.currentTarget,
+        dataTransfer: event.dataTransfer,
+      });
+
+      event.preventDefault();
+
+      const data = event.dataTransfer.getData("application/reactflow");
+      console.log("📦 Drag data retrieved:", data);
+
+      if (!data) {
+        console.warn("⚠️ No drag data found");
+        return;
+      }
+
+      let template;
+      try {
+        template = JSON.parse(data);
+        console.log("✅ Template parsed successfully:", template);
+      } catch (error) {
+        console.error("❌ Failed to parse template:", error);
+        return;
+      }
+
+      const rect = event.currentTarget.getBoundingClientRect();
+      console.log("📐 Bounding rect:", rect);
+
+      const position = {
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top,
+      };
+      console.log("📍 Calculated position:", position);
+
+      const newNode: Node = {
+        id: `${template.type}_${Date.now()}`,
+        type: template.type,
+        position: {
+          x: typeof position.x === "number" ? position.x : 0,
+          y: typeof position.y === "number" ? position.y : 0,
+        },
+        data: {
+          label: template.label,
+          type: template.type,
+          parameters: template.defaultData,
+        },
+      };
+
+      console.log("🆕 New node created:", newNode);
+      console.log("📊 Current nodes before adding:", nodes.length);
+
+      console.log("🔄 Calling setNodes with:", [...nodes, newNode]);
+      setNodes([...nodes, newNode]);
+      console.log("✅ setNodes called, checking nodes state in next render...");
     },
-    [setViewport]
+    [nodes, setNodes]
   );
+
+  const onDragOver = useCallback((event: React.DragEvent) => {
+    console.log("🔄 onDragOver triggered", {
+      clientX: event.clientX,
+      clientY: event.clientY,
+      target: event.currentTarget,
+      dataTransfer: event.dataTransfer,
+    });
+
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    console.log("✅ Drag over handled, drop effect set to 'move'");
+  }, []);
+
+  // Sync viewport between ReactFlow and store
+  React.useEffect(() => {
+    if (
+      reactFlowViewport &&
+      JSON.stringify(reactFlowViewport) !== JSON.stringify(viewport)
+    ) {
+      setViewport(reactFlowViewport);
+    }
+  }, [reactFlowViewport, viewport, setViewport]);
 
   const onNodeContextMenu = useCallback(
     (event: React.MouseEvent, node: Node) => {
@@ -305,17 +451,137 @@ export function FlowEditor({
     });
   }, []);
 
+  // Handle user interaction to resume AudioContext
+  const handleUserInteraction = useCallback(async () => {
+    if (isAudioInitialized && isContextSuspended) {
+      try {
+        await resumeContext();
+        console.log("AudioContext resumed after user interaction");
+      } catch (error) {
+        console.error("Failed to resume AudioContext:", error);
+      }
+    }
+  }, [isAudioInitialized, isContextSuspended, resumeContext]);
+
   const closeContextMenu = useCallback(() => {
     setContextMenu(null);
   }, []);
 
+  // Add node from context menu
+  const handleAddNode = useCallback(
+    (position: { x: number; y: number }, nodeType: string) => {
+      const nodeTemplates = {
+        oscillator: {
+          label: "Oscillator",
+          parameters: {
+            frequency: 440,
+            waveform: "sine",
+            detune: 0,
+          },
+        },
+        gain: {
+          label: "Gain",
+          parameters: {
+            gain: 1.0,
+          },
+        },
+        filter: {
+          label: "Filter",
+          parameters: {
+            frequency: 1000,
+            q: 1,
+            type: "lowpass",
+          },
+        },
+        output: {
+          label: "Output",
+          parameters: {
+            volume: 0.8,
+            pan: 0.0,
+          },
+        },
+        visual: {
+          label: "Visual",
+          parameters: {
+            enabled: true,
+            intensity: 1.0,
+          },
+        },
+      };
+
+      const template = nodeTemplates[nodeType as keyof typeof nodeTemplates];
+      if (template) {
+        const newNode: Node = {
+          id: `${nodeType}_${Date.now()}`,
+          type: nodeType,
+          position: {
+            x: typeof position.x === "number" ? position.x : 0,
+            y: typeof position.y === "number" ? position.y : 0,
+          },
+          data: {
+            label: template.label,
+            type: nodeType,
+            parameters: template.parameters,
+          },
+        };
+
+        setNodes([...nodes, newNode]);
+      }
+    },
+    [nodes, setNodes]
+  );
+
   // Enable keyboard shortcuts
   useKeyboardShortcuts();
+
+  // Keyboard shortcuts for adding nodes
+  React.useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      // Only handle shortcuts when the editor is focused
+      if (!document.activeElement?.closest(".react-flow")) return;
+
+      const { ctrlKey, metaKey, shiftKey, key } = event;
+      const isModifier = ctrlKey || metaKey;
+
+      if (isModifier && !shiftKey) {
+        const nodeTypeMap: Record<string, string> = {
+          "1": "oscillator",
+          "2": "gain",
+          "3": "filter",
+          "4": "output",
+          "5": "visual",
+        };
+
+        if (nodeTypeMap[key]) {
+          event.preventDefault();
+          const centerPosition = {
+            x: viewport.x + 400, // Center of viewport
+            y: viewport.y + 300,
+          };
+          handleAddNode(centerPosition, nodeTypeMap[key]);
+        }
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [handleAddNode, viewport]);
 
   // Snap to grid function
   const snapToGridPosition = useCallback(
     (position: { x: number; y: number }) => {
+      // Add defensive checks for position
+      if (
+        !position ||
+        typeof position.x !== "number" ||
+        typeof position.y !== "number"
+      ) {
+        console.warn("snapToGridPosition: Invalid position", { position });
+        return { x: 0, y: 0 };
+      }
+
       if (!snapToGrid) return position;
+
       return {
         x: Math.round(position.x / gridSize) * gridSize,
         y: Math.round(position.y / gridSize) * gridSize,
@@ -326,19 +592,28 @@ export function FlowEditor({
 
   const onNodeDrag = useCallback(
     (event: any, node: Node) => {
-      const snappedPosition = snapToGridPosition(node.position);
-      if (
-        snappedPosition.x !== node.position.x ||
-        snappedPosition.y !== node.position.y
-      ) {
-        setNodes(
-          nodes.map(n =>
-            n.id === node.id ? { ...n, position: snappedPosition } : n
-          )
-        );
+      // Simple validation
+      if (!node || !node.position) {
+        return;
+      }
+
+      // Apply grid snapping if enabled
+      if (snapToGrid) {
+        const snappedPosition = snapToGridPosition(node.position);
+        if (
+          snappedPosition.x !== node.position.x ||
+          snappedPosition.y !== node.position.y
+        ) {
+          // Update ReactFlow state directly for immediate visual feedback
+          setNodes(nodes =>
+            nodes.map(n =>
+              n.id === node.id ? { ...n, position: snappedPosition } : n
+            )
+          );
+        }
       }
     },
-    [snapToGridPosition, nodes, setNodes]
+    [snapToGrid, snapToGridPosition, setNodes]
   );
 
   const defaultEdgeOptions = useMemo(
@@ -350,6 +625,12 @@ export function FlowEditor({
       type: "smoothstep",
     }),
     []
+  );
+
+  // Memoize snapGrid to prevent React Flow warnings
+  const snapGridArray = useMemo(
+    () => [gridSize, gridSize] as [number, number],
+    [gridSize]
   );
 
   return (
@@ -398,14 +679,18 @@ export function FlowEditor({
           <TransportControls
             className="max-w-4xl mx-auto"
             showAdvanced={false}
-            onTransportChange={(state) => {
-              console.log('Transport state:', state);
+            onTransportChange={state => {
+              console.log("Transport state:", state);
             }}
           />
         </div>
 
         {/* Main Flow Editor */}
-        <div className="flex-1 relative">
+        <div
+          className="flex-1 relative w-full h-full"
+          style={{ width: "100%", height: "100%" }}
+          onClick={handleUserInteraction}
+        >
           {/* User Presence Overlay */}
           {enableCollaboration && (
             <UserPresence
@@ -415,18 +700,21 @@ export function FlowEditor({
             />
           )}
 
+          {/* Debug: ReactFlow render with nodes */}
+
           <ReactFlow
-            nodes={nodesState}
-            edges={edgesState}
+            nodes={nodes}
+            edges={edges}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnectHandler}
             onSelectionChange={onSelectionChange}
-            onViewportChange={onViewportChange}
-            onNodeDrag={onNodeDrag}
+            onNodeDrag={snapToGrid ? onNodeDrag : undefined}
             onNodeContextMenu={onNodeContextMenu}
             onEdgeContextMenu={onEdgeContextMenu}
             onPaneContextMenu={onPaneContextMenu}
+            onDrop={onDrop}
+            onDragOver={onDragOver}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
             defaultEdgeOptions={defaultEdgeOptions}
@@ -435,12 +723,11 @@ export function FlowEditor({
             minZoom={0.1}
             maxZoom={4}
             snapToGrid={snapToGrid}
-            snapGrid={[gridSize, gridSize]}
+            snapGrid={snapGridArray}
+            style={{ width: "100%", height: "100%" }}
           >
             <Background
-              variant={
-                isGridVisible ? BackgroundVariant.Dots : BackgroundVariant.None
-              }
+              variant={isGridVisible ? BackgroundVariant.Dots : undefined}
               gap={gridSize}
               size={1}
               color="#e5e7eb"
@@ -482,8 +769,10 @@ export function FlowEditor({
             enableShadows={true}
             targetFPS={60}
             onPerformanceUpdate={stats => {
-              // Handle performance updates
-              console.log("Visual performance:", stats);
+              // Only log performance updates in development mode and when FPS drops significantly
+              if (process.env.NODE_ENV === "development" && stats.fps < 30) {
+                console.warn("Visual performance degraded:", stats);
+              }
             }}
             onError={error => {
               console.error("Visual engine error:", error);
@@ -557,9 +846,10 @@ export function FlowEditor({
         <ContextMenu
           x={contextMenu.x}
           y={contextMenu.y}
-          nodeId={contextMenu.nodeId}
-          edgeId={contextMenu.edgeId}
+          nodeId={contextMenu.nodeId || ""}
+          edgeId={contextMenu.edgeId || ""}
           onClose={closeContextMenu}
+          onAddNode={handleAddNode}
         />
       )}
     </div>
