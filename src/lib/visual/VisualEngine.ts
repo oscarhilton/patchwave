@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from "three";
 
 export interface VisualParameter {
   name: string;
@@ -12,7 +12,7 @@ export interface VisualParameter {
 
 export interface VisualNodeConfig {
   id: string;
-  type: 'oscillator' | 'gain' | 'filter' | 'output' | 'visual';
+  type: "oscillator" | "gain" | "filter" | "output" | "visual";
   parameters: Map<string, VisualParameter>;
   position: { x: number; y: number };
   audioInputs?: string[];
@@ -27,7 +27,7 @@ export interface VisualConnectionConfig {
   targetNodeId: string;
   sourceOutput: number;
   targetInput: number;
-  connectionType: 'audio' | 'visual' | 'parameter';
+  connectionType: "audio" | "visual" | "parameter";
 }
 
 export interface VisualEngineOptions {
@@ -43,70 +43,73 @@ export interface VisualEngineOptions {
 
 export class VisualEngine {
   private static instance: VisualEngine;
-  
+
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private renderer: THREE.WebGLRenderer;
   private clock: THREE.Clock;
-  
+
   private visualNodes: Map<string, VisualNodeConfig> = new Map();
   private visualConnections: Map<string, VisualConnectionConfig> = new Map();
   private visualObjects: Map<string, THREE.Object3D> = new Map();
-  
+
   private parameters: Map<string, VisualParameter> = new Map();
-  private parameterInterpolation: Map<string, {
-    startValue: number;
-    endValue: number;
-    startTime: number;
-    duration: number;
-  }> = new Map();
-  
+  private parameterInterpolation: Map<
+    string,
+    {
+      startValue: number;
+      endValue: number;
+      startTime: number;
+      duration: number;
+    }
+  > = new Map();
+
   private isInitialized = false;
   private isRendering = false;
   private animationId: number | null = null;
-  
+
   private targetFPS = 60;
   private frameInterval = 1000 / this.targetFPS;
   private lastFrameTime = 0;
-  
+
   private options: VisualEngineOptions;
-  
+
   private constructor(options: VisualEngineOptions) {
     this.options = options;
     this.clock = new THREE.Clock();
   }
-  
+
   public static getInstance(options?: VisualEngineOptions): VisualEngine {
     if (!VisualEngine.instance && options) {
       VisualEngine.instance = new VisualEngine(options);
     }
     return VisualEngine.instance;
   }
-  
+
   public async initialize(): Promise<void> {
     if (this.isInitialized) {
       return;
     }
-    
+
     try {
       // Create scene
       this.scene = new THREE.Scene();
       this.scene.background = new THREE.Color(0x0a0a0a);
-      
+
       // Create camera
       const aspect = this.options.width! / this.options.height!;
       this.camera = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
       this.camera.position.set(0, 0, 10);
-      
+
       // Create renderer with WebGL2 support
       this.renderer = new THREE.WebGLRenderer({
         antialias: this.options.enableAntialiasing ?? true,
         alpha: false,
-        powerPreference: 'high-performance',
+        powerPreference: "high-performance",
         preserveDrawingBuffer: false,
         failIfMajorPerformanceCaveat: false,
       });
-      
+
       // Configure renderer
       this.renderer.setSize(this.options.width!, this.options.height!);
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -115,30 +118,29 @@ export class VisualEngine {
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
       this.renderer.toneMappingExposure = 1.0;
-      
+
       // Add renderer to container
       this.options.container.appendChild(this.renderer.domElement);
-      
+
       // Add basic lighting
       this.setupLighting();
-      
+
       // Setup resize handler
       this.setupResizeHandler();
-      
+
       this.isInitialized = true;
-      console.log('Visual Engine initialized successfully');
-      
+      console.log("Visual Engine initialized successfully");
     } catch (error) {
-      console.error('Failed to initialize Visual Engine:', error);
+      console.error("Failed to initialize Visual Engine:", error);
       throw error;
     }
   }
-  
+
   private setupLighting(): void {
     // Ambient light
     const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
     this.scene.add(ambientLight);
-    
+
     // Directional light
     const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
     directionalLight.position.set(10, 10, 5);
@@ -152,43 +154,45 @@ export class VisualEngine {
     directionalLight.shadow.camera.top = 10;
     directionalLight.shadow.camera.bottom = -10;
     this.scene.add(directionalLight);
-    
+
     // Point light for dynamic effects
     const pointLight = new THREE.PointLight(0x00ff88, 1, 100);
     pointLight.position.set(0, 0, 5);
     pointLight.castShadow = true;
     this.scene.add(pointLight);
   }
-  
+
   private setupResizeHandler(): void {
     const handleResize = () => {
       const width = this.options.container.clientWidth;
       const height = this.options.container.clientHeight;
-      
+
       this.camera.aspect = width / height;
       this.camera.updateProjectionMatrix();
-      
+
       this.renderer.setSize(width, height);
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     };
-    
-    window.addEventListener('resize', handleResize);
+
+    window.addEventListener("resize", handleResize);
     handleResize(); // Initial resize
   }
-  
+
   public startRendering(): void {
     if (!this.isInitialized) {
-      throw new Error('Visual Engine must be initialized before starting rendering');
+      throw new Error(
+        "Visual Engine must be initialized before starting rendering"
+      );
     }
-    
+
     if (this.isRendering) {
       return;
     }
-    
+
     this.isRendering = true;
     this.render();
   }
-  
+
   public stopRendering(): void {
     this.isRendering = false;
     if (this.animationId !== null) {
@@ -196,35 +200,35 @@ export class VisualEngine {
       this.animationId = null;
     }
   }
-  
+
   private render = (): void => {
     const currentTime = performance.now();
     const deltaTime = currentTime - this.lastFrameTime;
-    
+
     // Frame rate limiting
     if (deltaTime >= this.frameInterval) {
       // Update parameters with interpolation
       this.updateParameterInterpolation();
-      
+
       // Update visual nodes
       this.updateVisualNodes();
-      
+
       // Render scene
       this.renderer.render(this.scene, this.camera);
-      
+
       this.lastFrameTime = currentTime - (deltaTime % this.frameInterval);
     }
-    
+
     if (this.isRendering) {
       this.animationId = requestAnimationFrame(this.render);
     }
   };
-  
+
   public addVisualNode(config: VisualNodeConfig): void {
     this.visualNodes.set(config.id, config);
     this.createVisualObject(config);
   }
-  
+
   public removeVisualNode(nodeId: string): void {
     const visualObject = this.visualObjects.get(nodeId);
     if (visualObject) {
@@ -233,61 +237,64 @@ export class VisualEngine {
     }
     this.visualNodes.delete(nodeId);
   }
-  
-  public updateVisualNode(nodeId: string, updates: Partial<VisualNodeConfig>): void {
+
+  public updateVisualNode(
+    nodeId: string,
+    updates: Partial<VisualNodeConfig>
+  ): void {
     const node = this.visualNodes.get(nodeId);
     if (!node) {
       throw new Error(`Visual node ${nodeId} not found`);
     }
-    
+
     Object.assign(node, updates);
     this.updateVisualObject(node);
   }
-  
+
   private createVisualObject(config: VisualNodeConfig): void {
     let visualObject: THREE.Object3D;
-    
+
     switch (config.type) {
-      case 'oscillator':
+      case "oscillator":
         visualObject = this.createOscillatorVisual(config);
         break;
-      case 'gain':
+      case "gain":
         visualObject = this.createGainVisual(config);
         break;
-      case 'filter':
+      case "filter":
         visualObject = this.createFilterVisual(config);
         break;
-      case 'output':
+      case "output":
         visualObject = this.createOutputVisual(config);
         break;
-      case 'visual':
+      case "visual":
         visualObject = this.createCustomVisual(config);
         break;
       default:
         visualObject = this.createDefaultVisual(config);
     }
-    
+
     visualObject.position.set(config.position.x, config.position.y, 0);
     visualObject.userData = { nodeId: config.id, nodeType: config.type };
-    
+
     this.visualObjects.set(config.id, visualObject);
     this.scene.add(visualObject);
   }
-  
+
   private updateVisualObject(config: VisualNodeConfig): void {
     const visualObject = this.visualObjects.get(config.id);
     if (!visualObject) return;
-    
+
     // Update position
     visualObject.position.set(config.position.x, config.position.y, 0);
-    
+
     // Update visual properties based on parameters
     this.updateVisualProperties(visualObject, config);
   }
-  
+
   private createOscillatorVisual(config: VisualNodeConfig): THREE.Object3D {
     const group = new THREE.Group();
-    
+
     // Main oscillator sphere
     const geometry = new THREE.SphereGeometry(0.5, 32, 32);
     const material = new THREE.MeshStandardMaterial({
@@ -300,7 +307,7 @@ export class VisualEngine {
     sphere.castShadow = true;
     sphere.receiveShadow = true;
     group.add(sphere);
-    
+
     // Frequency visualization ring
     const ringGeometry = new THREE.RingGeometry(0.8, 1.0, 32);
     const ringMaterial = new THREE.MeshBasicMaterial({
@@ -312,13 +319,13 @@ export class VisualEngine {
     const ring = new THREE.Mesh(ringGeometry, ringMaterial);
     ring.rotation.x = Math.PI / 2;
     group.add(ring);
-    
+
     return group;
   }
-  
+
   private createGainVisual(config: VisualNodeConfig): THREE.Object3D {
     const group = new THREE.Group();
-    
+
     // Gain cube
     const geometry = new THREE.BoxGeometry(0.8, 0.8, 0.8);
     const material = new THREE.MeshStandardMaterial({
@@ -330,13 +337,13 @@ export class VisualEngine {
     cube.castShadow = true;
     cube.receiveShadow = true;
     group.add(cube);
-    
+
     return group;
   }
-  
+
   private createFilterVisual(config: VisualNodeConfig): THREE.Object3D {
     const group = new THREE.Group();
-    
+
     // Filter cone
     const geometry = new THREE.ConeGeometry(0.4, 1.2, 16);
     const material = new THREE.MeshStandardMaterial({
@@ -348,13 +355,13 @@ export class VisualEngine {
     cone.castShadow = true;
     cone.receiveShadow = true;
     group.add(cone);
-    
+
     return group;
   }
-  
+
   private createOutputVisual(config: VisualNodeConfig): THREE.Object3D {
     const group = new THREE.Group();
-    
+
     // Output cylinder
     const geometry = new THREE.CylinderGeometry(0.6, 0.6, 1.0, 16);
     const material = new THREE.MeshStandardMaterial({
@@ -367,13 +374,13 @@ export class VisualEngine {
     cylinder.castShadow = true;
     cylinder.receiveShadow = true;
     group.add(cylinder);
-    
+
     return group;
   }
-  
+
   private createCustomVisual(config: VisualNodeConfig): THREE.Object3D {
     const group = new THREE.Group();
-    
+
     // Custom visual placeholder
     const geometry = new THREE.OctahedronGeometry(0.5);
     const material = new THREE.MeshStandardMaterial({
@@ -385,13 +392,13 @@ export class VisualEngine {
     octahedron.castShadow = true;
     octahedron.receiveShadow = true;
     group.add(octahedron);
-    
+
     return group;
   }
-  
+
   private createDefaultVisual(config: VisualNodeConfig): THREE.Object3D {
     const group = new THREE.Group();
-    
+
     // Default sphere
     const geometry = new THREE.SphereGeometry(0.3, 16, 16);
     const material = new THREE.MeshStandardMaterial({
@@ -403,35 +410,45 @@ export class VisualEngine {
     sphere.castShadow = true;
     sphere.receiveShadow = true;
     group.add(sphere);
-    
+
     return group;
   }
-  
-  private updateVisualProperties(object: THREE.Object3D, config: VisualNodeConfig): void {
+
+  private updateVisualProperties(
+    object: THREE.Object3D,
+    config: VisualNodeConfig
+  ): void {
     // Update visual properties based on audio parameters
     config.parameters.forEach((parameter, name) => {
       switch (name) {
-        case 'frequency':
+        case "frequency":
           // Rotate based on frequency
           object.rotation.y = parameter.value * 0.01;
           break;
-        case 'gain':
+        case "gain":
           // Scale based on gain
-          const scale = 0.5 + (parameter.value * 0.5);
+          const scale = 0.5 + parameter.value * 0.5;
           object.scale.setScalar(scale);
           break;
-        case 'filterFrequency':
+        case "filterFrequency":
           // Color based on filter frequency
           const color = new THREE.Color();
-          color.setHSL((parameter.value - parameter.min) / (parameter.max - parameter.min), 0.8, 0.6);
-          if (object instanceof THREE.Mesh && object.material instanceof THREE.MeshStandardMaterial) {
+          color.setHSL(
+            (parameter.value - parameter.min) / (parameter.max - parameter.min),
+            0.8,
+            0.6
+          );
+          if (
+            object instanceof THREE.Mesh &&
+            object.material instanceof THREE.MeshStandardMaterial
+          ) {
             object.material.color = color;
           }
           break;
       }
     });
   }
-  
+
   private updateVisualNodes(): void {
     this.visualNodes.forEach((config, nodeId) => {
       const visualObject = this.visualObjects.get(nodeId);
@@ -442,23 +459,27 @@ export class VisualEngine {
       }
     });
   }
-  
-  public setParameter(nodeId: string, parameterName: string, value: number): void {
+
+  public setParameter(
+    nodeId: string,
+    parameterName: string,
+    value: number
+  ): void {
     const node = this.visualNodes.get(nodeId);
     if (!node) return;
-    
+
     const parameter = node.parameters.get(parameterName);
     if (!parameter) return;
-    
+
     parameter.value = Math.max(parameter.min, Math.min(parameter.max, value));
-    
+
     // Update visual object if it exists
     const visualObject = this.visualObjects.get(nodeId);
     if (visualObject) {
       this.updateVisualProperties(visualObject, node);
     }
   }
-  
+
   public setParameterSmooth(
     nodeId: string,
     parameterName: string,
@@ -467,14 +488,17 @@ export class VisualEngine {
   ): void {
     const node = this.visualNodes.get(nodeId);
     if (!node) return;
-    
+
     const parameter = node.parameters.get(parameterName);
     if (!parameter) return;
-    
+
     const startValue = parameter.value;
-    const endValue = Math.max(parameter.min, Math.min(parameter.max, targetValue));
+    const endValue = Math.max(
+      parameter.min,
+      Math.min(parameter.max, targetValue)
+    );
     const startTime = this.clock.getElapsedTime();
-    
+
     this.parameterInterpolation.set(`${nodeId}_${parameterName}`, {
       startValue,
       endValue,
@@ -482,37 +506,41 @@ export class VisualEngine {
       duration,
     });
   }
-  
+
   private updateParameterInterpolation(): void {
     const currentTime = this.clock.getElapsedTime();
-    
+
     this.parameterInterpolation.forEach((interpolation, key) => {
       const elapsed = currentTime - interpolation.startTime;
       const progress = Math.min(elapsed / interpolation.duration, 1);
-      
+
       // Use exponential interpolation for smoother parameter changes
       const currentValue = this.exponentialInterpolation(
         interpolation.startValue,
         interpolation.endValue,
         progress
       );
-      
+
       // Apply parameter update
-      const [nodeId, parameterName] = key.split('_', 2);
+      const [nodeId, parameterName] = key.split("_", 2);
       this.setParameter(nodeId, parameterName, currentValue);
-      
+
       if (progress >= 1) {
         this.parameterInterpolation.delete(key);
       }
     });
   }
-  
-  private exponentialInterpolation(startValue: number, endValue: number, t: number): number {
+
+  private exponentialInterpolation(
+    startValue: number,
+    endValue: number,
+    t: number
+  ): number {
     // Exponential interpolation for smoother audio parameter changes
     const expT = t * t * (3 - 2 * t); // Smooth step
     return startValue + (endValue - startValue) * expT;
   }
-  
+
   public getPerformanceStats(): {
     fps: number;
     frameTime: number;
@@ -531,41 +559,41 @@ export class VisualEngine {
       textures: info.memory.textures,
     };
   }
-  
+
   public dispose(): void {
     this.stopRendering();
-    
+
     // Dispose of all visual objects
-    this.visualObjects.forEach((object) => {
+    this.visualObjects.forEach(object => {
       this.scene.remove(object);
       this.disposeObject(object);
     });
-    
+
     this.visualObjects.clear();
     this.visualNodes.clear();
     this.visualConnections.clear();
     this.parameters.clear();
     this.parameterInterpolation.clear();
-    
+
     // Dispose of renderer and scene
     if (this.renderer) {
       this.renderer.dispose();
     }
-    
+
     if (this.scene) {
       this.scene.clear();
     }
-    
+
     this.isInitialized = false;
   }
-  
+
   private disposeObject(object: THREE.Object3D): void {
-    object.traverse((child) => {
+    object.traverse(child => {
       if (child instanceof THREE.Mesh) {
         if (child.geometry) child.geometry.dispose();
         if (child.material) {
           if (Array.isArray(child.material)) {
-            child.material.forEach((material) => material.dispose());
+            child.material.forEach(material => material.dispose());
           } else {
             child.material.dispose();
           }

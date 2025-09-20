@@ -1,14 +1,14 @@
 "use client";
 
-import React, { useRef, useEffect, useState } from 'react';
-import { Handle, Position, NodeProps } from 'reactflow';
-import { cn } from '../../lib/utils';
-import { VisualEngine } from '../../lib/visual/VisualEngine';
-import { VisualEffectsLibrary } from '../../lib/visual/VisualEffects';
-import { ShaderSystem } from '../../lib/visual/ShaderSystem';
+import React, { useRef, useEffect, useState } from "react";
+import { Handle, Position, NodeProps } from "reactflow";
+import { cn } from "../../lib/utils";
+import { VisualEngine } from "../../lib/visual/VisualEngine";
+import { VisualEffectsLibrary } from "../../lib/visual/VisualEffects";
+import { ShaderSystem } from "../../lib/visual/ShaderSystem";
 
 export interface VisualNodeData {
-  type: 'visual';
+  type: "visual";
   label: string;
   parameters?: Record<string, any>;
   effectType?: string;
@@ -20,35 +20,36 @@ export interface VisualNodeData {
 export function VisualNode({ data, selected }: NodeProps<VisualNodeData>) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [visualEngine, setVisualEngine] = useState<VisualEngine | null>(null);
-  const [effectsLibrary, setEffectsLibrary] = useState<VisualEffectsLibrary | null>(null);
+  const [effectsLibrary, setEffectsLibrary] =
+    useState<VisualEffectsLibrary | null>(null);
   const [shaderSystem, setShaderSystem] = useState<ShaderSystem | null>(null);
   const [isInitialized, setIsInitialized] = useState(false);
   const [currentEffect, setCurrentEffect] = useState<any>(null);
-  
-  const effectType = data.effectType || 'particles';
+
+  const effectType = data.effectType || "particles";
   const shaderId = data.shaderId;
   const enabled = data.enabled !== false;
   const intensity = data.intensity || 1.0;
-  
+
   useEffect(() => {
     const init = async () => {
       if (!containerRef.current || isInitialized) return;
-      
+
       try {
         // Initialize visual engine services
         const effects = VisualEffectsLibrary.getInstance();
         const shaders = ShaderSystem.getInstance();
-        
+
         setEffectsLibrary(effects);
         setShaderSystem(shaders);
-        
+
         // Get or create effect
         let effect = effects.getEffect(effectType);
         if (!effect) {
           // Create default particle effect if none exists
           effect = {
             id: effectType,
-            name: 'Custom Effect',
+            name: "Custom Effect",
             type: effectType,
             parameters: new Map(),
             enabled: true,
@@ -56,51 +57,54 @@ export function VisualNode({ data, selected }: NodeProps<VisualNodeData>) {
           };
           effects.addEffect(effect);
         }
-        
+
         setCurrentEffect(effect);
         setIsInitialized(true);
-        
       } catch (error) {
-        console.error('Failed to initialize visual node:', error);
+        console.error("Failed to initialize visual node:", error);
       }
     };
-    
+
     init();
   }, [effectType, isInitialized]);
-  
+
   const updateEffectParameter = (parameterName: string, value: number) => {
     if (!effectsLibrary || !currentEffect) return;
-    
-    effectsLibrary.updateEffectParameter(currentEffect.id, parameterName, value);
-    
+
+    effectsLibrary.updateEffectParameter(
+      currentEffect.id,
+      parameterName,
+      value
+    );
+
     // Update node data
     data.parameters = {
       ...data.parameters,
       [parameterName]: value,
     };
   };
-  
+
   const toggleEffect = () => {
     if (!effectsLibrary || !currentEffect) return;
-    
+
     const newEnabled = !currentEffect.enabled;
     effectsLibrary.setEffectEnabled(currentEffect.id, newEnabled);
     data.enabled = newEnabled;
   };
-  
+
   const updateIntensity = (newIntensity: number) => {
     if (!effectsLibrary || !currentEffect) return;
-    
+
     effectsLibrary.setEffectIntensity(currentEffect.id, newIntensity);
     data.intensity = newIntensity;
   };
-  
+
   const renderEffectControls = () => {
     if (!currentEffect || !effectsLibrary) return null;
-    
+
     const effect = effectsLibrary.getEffect(currentEffect.id);
     if (!effect) return null;
-    
+
     return (
       <div className="space-y-2">
         {/* Enable/Disable Toggle */}
@@ -121,7 +125,7 @@ export function VisualNode({ data, selected }: NodeProps<VisualNodeData>) {
             />
           </button>
         </div>
-        
+
         {/* Intensity Control */}
         <div>
           <label className="text-xs text-gray-600">Intensity</label>
@@ -131,16 +135,16 @@ export function VisualNode({ data, selected }: NodeProps<VisualNodeData>) {
             max="1"
             step="0.1"
             value={intensity}
-            onChange={(e) => updateIntensity(parseFloat(e.target.value))}
+            onChange={e => updateIntensity(parseFloat(e.target.value))}
             className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
           />
         </div>
-        
+
         {/* Effect Parameters */}
         {Array.from(effect.parameters.entries()).map(([name, parameter]) => (
           <div key={name}>
             <label className="text-xs text-gray-600 capitalize">
-              {name.replace(/([A-Z])/g, ' $1').trim()}
+              {name.replace(/([A-Z])/g, " $1").trim()}
             </label>
             <input
               type="range"
@@ -148,7 +152,9 @@ export function VisualNode({ data, selected }: NodeProps<VisualNodeData>) {
               max={parameter.max}
               step={parameter.step || (parameter.max - parameter.min) / 100}
               value={parameter.value}
-              onChange={(e) => updateEffectParameter(name, parseFloat(e.target.value))}
+              onChange={e =>
+                updateEffectParameter(name, parseFloat(e.target.value))
+              }
               className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
             />
             <div className="text-xs text-gray-500 text-right">
@@ -159,20 +165,22 @@ export function VisualNode({ data, selected }: NodeProps<VisualNodeData>) {
       </div>
     );
   };
-  
+
   const renderShaderControls = () => {
     if (!shaderId || !shaderSystem) return null;
-    
+
     const shader = shaderSystem.getShader(shaderId);
     if (!shader) return null;
-    
+
     return (
       <div className="space-y-2">
-        <div className="text-xs font-medium text-blue-600 mb-2">Shader: {shader.name}</div>
+        <div className="text-xs font-medium text-blue-600 mb-2">
+          Shader: {shader.name}
+        </div>
         {Array.from(shader.parameters.entries()).map(([name, parameter]) => (
           <div key={name}>
             <label className="text-xs text-gray-600 capitalize">
-              {name.replace(/([A-Z])/g, ' $1').trim()}
+              {name.replace(/([A-Z])/g, " $1").trim()}
             </label>
             <input
               type="range"
@@ -180,7 +188,13 @@ export function VisualNode({ data, selected }: NodeProps<VisualNodeData>) {
               max={parameter.max}
               step={parameter.step || (parameter.max - parameter.min) / 100}
               value={parameter.value}
-              onChange={(e) => shaderSystem.updateShaderParameter(shaderId, name, parseFloat(e.target.value))}
+              onChange={e =>
+                shaderSystem.updateShaderParameter(
+                  shaderId,
+                  name,
+                  parseFloat(e.target.value)
+                )
+              }
               className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
             />
             <div className="text-xs text-gray-500 text-right">
@@ -191,7 +205,7 @@ export function VisualNode({ data, selected }: NodeProps<VisualNodeData>) {
       </div>
     );
   };
-  
+
   return (
     <div
       className={cn(
@@ -209,7 +223,7 @@ export function VisualNode({ data, selected }: NodeProps<VisualNodeData>) {
           <div className="text-xs opacity-75">Visual</div>
         </div>
       </div>
-      
+
       {/* Content */}
       <div className="p-3 space-y-3">
         {/* Visual Preview */}
@@ -226,41 +240,41 @@ export function VisualNode({ data, selected }: NodeProps<VisualNodeData>) {
             <div className="text-xs text-gray-500">Loading...</div>
           )}
         </div>
-        
+
         {/* Effect Controls */}
         {renderEffectControls()}
-        
+
         {/* Shader Controls */}
         {renderShaderControls()}
-        
+
         {/* Info */}
         <div className="text-xs text-gray-500 border-t pt-2">
           <div>Type: {effectType}</div>
           {shaderId && <div>Shader: {shaderId}</div>}
         </div>
       </div>
-      
+
       {/* Connection Handles */}
       <Handle
         type="target"
         position={Position.Left}
         id="audio-input"
         className="w-3 h-3 bg-green-500"
-        style={{ top: '50%' }}
+        style={{ top: "50%" }}
       />
       <Handle
         type="source"
         position={Position.Right}
         id="visual-output"
         className="w-3 h-3 bg-purple-500"
-        style={{ top: '50%' }}
+        style={{ top: "50%" }}
       />
       <Handle
         type="target"
         position={Position.Top}
         id="parameter-input"
         className="w-3 h-3 bg-blue-500"
-        style={{ left: '50%' }}
+        style={{ left: "50%" }}
       />
     </div>
   );
@@ -269,8 +283,8 @@ export function VisualNode({ data, selected }: NodeProps<VisualNodeData>) {
 // Visual Node Types Registry
 export const visualNodeTypes = {
   particles: {
-    name: 'Particle System',
-    description: 'Animated particle effects',
+    name: "Particle System",
+    description: "Animated particle effects",
     defaultParameters: {
       count: 1000,
       speed: 1.0,
@@ -280,8 +294,8 @@ export const visualNodeTypes = {
     },
   },
   waves: {
-    name: 'Audio Waves',
-    description: 'Waveform visualization',
+    name: "Audio Waves",
+    description: "Waveform visualization",
     defaultParameters: {
       amplitude: 2.0,
       frequency: 1.0,
@@ -290,8 +304,8 @@ export const visualNodeTypes = {
     },
   },
   kaleidoscope: {
-    name: 'Kaleidoscope',
-    description: 'Symmetrical pattern effects',
+    name: "Kaleidoscope",
+    description: "Symmetrical pattern effects",
     defaultParameters: {
       segments: 6,
       rotation: 0.0,
@@ -300,8 +314,8 @@ export const visualNodeTypes = {
     },
   },
   fractal: {
-    name: 'Fractal',
-    description: 'Mathematical fractal patterns',
+    name: "Fractal",
+    description: "Mathematical fractal patterns",
     defaultParameters: {
       iterations: 50,
       zoom: 1.0,
@@ -310,8 +324,8 @@ export const visualNodeTypes = {
     },
   },
   glitch: {
-    name: 'Digital Glitch',
-    description: 'Digital distortion effects',
+    name: "Digital Glitch",
+    description: "Digital distortion effects",
     defaultParameters: {
       intensity: 0.5,
       speed: 1.0,

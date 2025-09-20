@@ -446,7 +446,7 @@ export function FlowEditor({
           <h4 className="text-sm font-medium text-gray-700 mb-2">
             Visual Engine
           </h4>
-          
+
           <VisualEngineComponent
             width={320}
             height={200}
@@ -454,18 +454,20 @@ export function FlowEditor({
             enableAntialiasing={true}
             enableShadows={true}
             targetFPS={60}
-            onPerformanceUpdate={(stats) => {
+            onPerformanceUpdate={stats => {
               // Handle performance updates
               console.log("Visual performance:", stats);
             }}
-            onError={(error) => {
+            onError={error => {
               console.error("Visual engine error:", error);
             }}
           />
 
           {/* Audio Visualization */}
           <div className="mt-4">
-            <h5 className="text-xs font-medium text-gray-600 mb-2">Audio Analysis</h5>
+            <h5 className="text-xs font-medium text-gray-600 mb-2">
+              Audio Analysis
+            </h5>
             <AudioVisualization
               type="both"
               width={320}
@@ -488,13 +490,21 @@ export function FlowEditor({
             <div className="text-xs text-gray-600 space-y-1">
               <div className="flex justify-between">
                 <span>Audio:</span>
-                <span className={isAudioInitialized ? "text-green-600" : "text-red-600"}>
+                <span
+                  className={
+                    isAudioInitialized ? "text-green-600" : "text-red-600"
+                  }
+                >
                   {isAudioInitialized ? "Ready" : "Not initialized"}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span>Visual:</span>
-                <span className={isVisualInitialized ? "text-green-600" : "text-red-600"}>
+                <span
+                  className={
+                    isVisualInitialized ? "text-green-600" : "text-red-600"
+                  }
+                >
                   {isVisualInitialized ? "Ready" : "Not initialized"}
                 </span>
               </div>

@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useRef, useEffect, useState, useCallback } from 'react';
-import { cn } from '../lib/utils';
-import { VisualEngine, VisualEngineOptions } from '../lib/visual/VisualEngine';
-import { VisualEffectsLibrary } from '../lib/visual/VisualEffects';
-import { ShaderSystem } from '../lib/visual/ShaderSystem';
+import React, { useRef, useEffect, useState, useCallback } from "react";
+import { cn } from "../lib/utils";
+import { VisualEngine, VisualEngineOptions } from "../lib/visual/VisualEngine";
+import { VisualEffectsLibrary } from "../lib/visual/VisualEffects";
+import { ShaderSystem } from "../lib/visual/ShaderSystem";
 
 export interface VisualEngineProps {
   className?: string;
@@ -44,7 +44,7 @@ export function VisualEngineComponent({
   const visualEngineRef = useRef<VisualEngine | null>(null);
   const effectsLibraryRef = useRef<VisualEffectsLibrary | null>(null);
   const shaderSystemRef = useRef<ShaderSystem | null>(null);
-  
+
   const [isInitialized, setIsInitialized] = useState(false);
   const [isRendering, setIsRendering] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -56,10 +56,10 @@ export function VisualEngineComponent({
     geometries: 0,
     textures: 0,
   });
-  
+
   const initializeVisualEngine = useCallback(async () => {
     if (!containerRef.current || isInitialized) return;
-    
+
     try {
       // Create visual engine
       const options: VisualEngineOptions = {
@@ -72,39 +72,41 @@ export function VisualEngineComponent({
         enablePostProcessing,
         targetFPS,
       };
-      
+
       const visualEngine = VisualEngine.getInstance(options);
       await visualEngine.initialize();
-      
+
       // Initialize effects library
       const effectsLibrary = VisualEffectsLibrary.getInstance();
-      
+
       // Initialize shader system
       const shaderSystem = ShaderSystem.getInstance();
-      
+
       // Create default shaders
-      const audioReactiveShader = shaderSystem.getShader('audio-reactive');
+      const audioReactiveShader = shaderSystem.getShader("audio-reactive");
       if (audioReactiveShader) {
         shaderSystem.createShader(audioReactiveShader);
       }
-      
-      const fractalShader = shaderSystem.getShader('fractal');
+
+      const fractalShader = shaderSystem.getShader("fractal");
       if (fractalShader) {
         shaderSystem.createShader(fractalShader);
       }
-      
+
       visualEngineRef.current = visualEngine;
       effectsLibraryRef.current = effectsLibrary;
       shaderSystemRef.current = shaderSystem;
-      
+
       setIsInitialized(true);
-      
+
       // Start rendering
       visualEngine.startRendering();
       setIsRendering(true);
-      
     } catch (err) {
-      const error = err instanceof Error ? err : new Error('Failed to initialize visual engine');
+      const error =
+        err instanceof Error
+          ? err
+          : new Error("Failed to initialize visual engine");
       setError(error);
       onError?.(error);
     }
@@ -119,89 +121,112 @@ export function VisualEngineComponent({
     isInitialized,
     onError,
   ]);
-  
+
   const updatePerformanceStats = useCallback(() => {
     if (!visualEngineRef.current || !isRendering) return;
-    
+
     const stats = visualEngineRef.current.getPerformanceStats();
     setPerformanceStats(stats);
     onPerformanceUpdate?.(stats);
   }, [isRendering, onPerformanceUpdate]);
-  
-  const addVisualNode = useCallback((nodeConfig: any) => {
-    if (!visualEngineRef.current || !isInitialized) return;
-    
-    visualEngineRef.current.addVisualNode(nodeConfig);
-  }, [isInitialized]);
-  
-  const removeVisualNode = useCallback((nodeId: string) => {
-    if (!visualEngineRef.current || !isInitialized) return;
-    
-    visualEngineRef.current.removeVisualNode(nodeId);
-  }, [isInitialized]);
-  
-  const updateVisualNode = useCallback((nodeId: string, updates: any) => {
-    if (!visualEngineRef.current || !isInitialized) return;
-    
-    visualEngineRef.current.updateVisualNode(nodeId, updates);
-  }, [isInitialized]);
-  
-  const setVisualParameter = useCallback((nodeId: string, parameterName: string, value: number) => {
-    if (!visualEngineRef.current || !isInitialized) return;
-    
-    visualEngineRef.current.setParameter(nodeId, parameterName, value);
-  }, [isInitialized]);
-  
-  const setVisualParameterSmooth = useCallback((
-    nodeId: string,
-    parameterName: string,
-    targetValue: number,
-    duration?: number
-  ) => {
-    if (!visualEngineRef.current || !isInitialized) return;
-    
-    visualEngineRef.current.setParameterSmooth(nodeId, parameterName, targetValue, duration);
-  }, [isInitialized]);
-  
+
+  const addVisualNode = useCallback(
+    (nodeConfig: any) => {
+      if (!visualEngineRef.current || !isInitialized) return;
+
+      visualEngineRef.current.addVisualNode(nodeConfig);
+    },
+    [isInitialized]
+  );
+
+  const removeVisualNode = useCallback(
+    (nodeId: string) => {
+      if (!visualEngineRef.current || !isInitialized) return;
+
+      visualEngineRef.current.removeVisualNode(nodeId);
+    },
+    [isInitialized]
+  );
+
+  const updateVisualNode = useCallback(
+    (nodeId: string, updates: any) => {
+      if (!visualEngineRef.current || !isInitialized) return;
+
+      visualEngineRef.current.updateVisualNode(nodeId, updates);
+    },
+    [isInitialized]
+  );
+
+  const setVisualParameter = useCallback(
+    (nodeId: string, parameterName: string, value: number) => {
+      if (!visualEngineRef.current || !isInitialized) return;
+
+      visualEngineRef.current.setParameter(nodeId, parameterName, value);
+    },
+    [isInitialized]
+  );
+
+  const setVisualParameterSmooth = useCallback(
+    (
+      nodeId: string,
+      parameterName: string,
+      targetValue: number,
+      duration?: number
+    ) => {
+      if (!visualEngineRef.current || !isInitialized) return;
+
+      visualEngineRef.current.setParameterSmooth(
+        nodeId,
+        parameterName,
+        targetValue,
+        duration
+      );
+    },
+    [isInitialized]
+  );
+
   // Initialize on mount
   useEffect(() => {
     initializeVisualEngine();
   }, [initializeVisualEngine]);
-  
+
   // Update shader time and audio data
   useEffect(() => {
     if (!shaderSystemRef.current || !isRendering) return;
-    
+
     const updateShaders = () => {
       const time = performance.now() * 0.001;
-      
+
       // Update all active shaders
-      shaderSystemRef.current!.getAllShaders().forEach((shader) => {
+      shaderSystemRef.current!.getAllShaders().forEach(shader => {
         if (shader.enabled && shader.material) {
           shaderSystemRef.current!.updateShaderTime(shader.id, time);
-          
+
           if (audioData) {
-            shaderSystemRef.current!.updateShaderAudioData(shader.id, audioData);
+            shaderSystemRef.current!.updateShaderAudioData(
+              shader.id,
+              audioData
+            );
           }
         }
       });
-      
+
       if (isRendering) {
         requestAnimationFrame(updateShaders);
       }
     };
-    
+
     updateShaders();
   }, [isRendering, audioData]);
-  
+
   // Performance monitoring
   useEffect(() => {
     if (!isRendering) return;
-    
+
     const interval = setInterval(updatePerformanceStats, 1000);
     return () => clearInterval(interval);
   }, [isRendering, updatePerformanceStats]);
-  
+
   // Cleanup on unmount
   useEffect(() => {
     return () => {
@@ -209,30 +234,40 @@ export function VisualEngineComponent({
         visualEngineRef.current.stopRendering();
         visualEngineRef.current.dispose();
       }
-      
+
       if (shaderSystemRef.current) {
         shaderSystemRef.current.dispose();
       }
     };
   }, []);
-  
+
   // Expose methods via ref
-  React.useImperativeHandle(React.forwardRef(() => null), () => ({
-    addVisualNode,
-    removeVisualNode,
-    updateVisualNode,
-    setVisualParameter,
-    setVisualParameterSmooth,
-    isInitialized,
-    isRendering,
-    performanceStats,
-  }));
-  
+  React.useImperativeHandle(
+    React.forwardRef(() => null),
+    () => ({
+      addVisualNode,
+      removeVisualNode,
+      updateVisualNode,
+      setVisualParameter,
+      setVisualParameterSmooth,
+      isInitialized,
+      isRendering,
+      performanceStats,
+    })
+  );
+
   if (error) {
     return (
-      <div className={cn("flex items-center justify-center bg-red-50 border border-red-200 rounded-lg", className)}>
+      <div
+        className={cn(
+          "flex items-center justify-center bg-red-50 border border-red-200 rounded-lg",
+          className
+        )}
+      >
         <div className="text-center p-4">
-          <h3 className="text-lg font-medium text-red-800 mb-2">Visual Engine Error</h3>
+          <h3 className="text-lg font-medium text-red-800 mb-2">
+            Visual Engine Error
+          </h3>
           <p className="text-sm text-red-600 mb-4">{error.message}</p>
           <button
             onClick={() => {
@@ -248,7 +283,7 @@ export function VisualEngineComponent({
       </div>
     );
   }
-  
+
   return (
     <div className={cn("relative", className)}>
       {/* Visual Engine Container */}
@@ -257,7 +292,7 @@ export function VisualEngineComponent({
         className="w-full h-full bg-black rounded-lg overflow-hidden"
         style={{ width, height }}
       />
-      
+
       {/* Performance Overlay */}
       {isInitialized && (
         <div className="absolute top-2 right-2 bg-black bg-opacity-75 text-white text-xs p-2 rounded">
@@ -267,18 +302,20 @@ export function VisualEngineComponent({
           <div>Render Calls: {performanceStats.renderCalls}</div>
         </div>
       )}
-      
+
       {/* Status Indicator */}
       <div className="absolute top-2 left-2 flex items-center gap-2">
-        <div className={cn(
-          "w-2 h-2 rounded-full",
-          isInitialized && isRendering ? "bg-green-500" : "bg-yellow-500"
-        )} />
+        <div
+          className={cn(
+            "w-2 h-2 rounded-full",
+            isInitialized && isRendering ? "bg-green-500" : "bg-yellow-500"
+          )}
+        />
         <span className="text-xs text-white bg-black bg-opacity-75 px-2 py-1 rounded">
           {isInitialized && isRendering ? "Rendering" : "Initializing..."}
         </span>
       </div>
-      
+
       {/* Loading State */}
       {!isInitialized && (
         <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-50">
@@ -295,27 +332,28 @@ export function VisualEngineComponent({
 // Hook for using the visual engine
 export function useVisualEngine() {
   const [visualEngine, setVisualEngine] = useState<VisualEngine | null>(null);
-  const [effectsLibrary, setEffectsLibrary] = useState<VisualEffectsLibrary | null>(null);
+  const [effectsLibrary, setEffectsLibrary] =
+    useState<VisualEffectsLibrary | null>(null);
   const [shaderSystem, setShaderSystem] = useState<ShaderSystem | null>(null);
   const [isReady, setIsReady] = useState(false);
-  
+
   useEffect(() => {
     const init = async () => {
       try {
         const effects = VisualEffectsLibrary.getInstance();
         const shaders = ShaderSystem.getInstance();
-        
+
         setEffectsLibrary(effects);
         setShaderSystem(shaders);
         setIsReady(true);
       } catch (error) {
-        console.error('Failed to initialize visual engine services:', error);
+        console.error("Failed to initialize visual engine services:", error);
       }
     };
-    
+
     init();
   }, []);
-  
+
   return {
     visualEngine,
     effectsLibrary,

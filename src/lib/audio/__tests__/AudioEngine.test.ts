@@ -1,0 +1,301 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { AudioEngine } from '../AudioEngine';
+import { AudioContextManager } from '../AudioContextManager';
+
+// Mock dependencies
+vi.mock('../AudioContextManager');
+vi.mock('../AudioRouter');
+
+const mockAudioContextManager = {
+  initialize: vi.fn(() => Promise.resolve()),
+  getContext: vi.fn(() => mockAudioContext),
+  getSampleRate: vi.fn(() => 44100),
+  getCurrentTime: vi.fn(() => 0),
+  isSuspended: vi.fn(() => false),
+  suspend: vi.fn(() => Promise.resolve()),
+  resume: vi.fn(() => Promise.resolve()),
+  createAudioWorkletNode: vi.fn(() => Promise.resolve(mockWorkletNode)),
+  destroy: vi.fn(),
+};
+
+const mockAudioRouter = {
+  addNode: vi.fn(),
+  removeNode: vi.fn(),
+  connectNodes: vi.fn(() => 'connection-id'),
+  disconnectNodes: vi.fn(),
+  setNodeParameter: vi.fn(),
+  getNodeParameter: vi.fn(() => 0),
+  getConnections: vi.fn(() => []),
+  validateConnection: vi.fn(() => true),
+  detectCycle: vi.fn(() => false),
+};
+
+const mockAudioContext = {
+  createGain: vi.fn(() => ({
+    gain: { value: 1 },
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+  })),
+  createOscillator: vi.fn(() => ({
+    frequency: { value: 440 },
+    type: 'sine',
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+    start: vi.fn(),
+    stop: vi.fn(),
+  })),
+  createAnalyser: vi.fn(() => ({
+    frequencyBinCount: 1024,
+    getByteFrequencyData: vi.fn(),
+    getByteTimeDomainData: vi.fn(),
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+  })),
+  createWorkletNode: vi.fn(() => mockWorkletNode),
+  addModule: vi.fn(() => Promise.resolve()),
+  state: 'running',
+  suspend: vi.fn(() => Promise.resolve()),
+  resume: vi.fn(() => Promise.resolve()),
+  close: vi.fn(() => Promise.resolve()),
+  sampleRate: 44100,
+  currentTime: 0,
+};
+
+const mockWorkletNode = {
+  connect: vi.fn(),
+  disconnect: vi.fn(),
+  port: {
+    postMessage: vi.fn(),
+    onmessage: null,
+  },
+  parameters: {
+    get: vi.fn(() => ({ value: 0 })),
+    set: vi.fn(),
+  },
+};
+
+describe('AudioEngine', () => {
+  let audioEngine: AudioEngine;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    audioEngine = AudioEngine.getInstance();
+  });
+
+  describe('getInstance', () => {
+    it('should return a singleton instance', () => {
+      const instance1 = AudioEngine.getInstance();
+      const instance2 = AudioEngine.getInstance();
+      expect(instance1).toBe(instance2);
+    });
+  });
+
+  describe('initialize', () => {
+    it('should initialize the audio engine', async () => {
+      await audioEngine.initialize();
+      expect(mockAudioContextManager.initialize).toHaveBeenCalled();
+    });
+
+    it('should handle initialization errors', async () => {
+      mockAudioContextManager.initialize.mockRejectedValueOnce(new Error('Initialization failed'));
+      
+      await expect(audioEngine.initialize()).rejects.toThrow('Initialization failed');
+    });
+  });
+
+  describe('createAudioNode', () => {
+    it('should create an audio node', async () => {
+      await audioEngine.initialize();
+      
+      const config = {
+        nodeId: 'test-node',
+        type: 'oscillator',
+        parameters: { frequency: 440 },
+      };
+      
+      await audioEngine.createAudioNode(config);
+      
+      expect(mockAudioContextManager.createAudioWorkletNode).toHaveBeenCalled();
+      expect(mockAudioRouter.addNode).toHaveBeenCalled();
+    });
+
+    it('should handle node creation errors', async () => {
+      await audioEngine.initialize();
+      mockAudioContextManager.createAudioWorkletNode.mockRejectedValueOnce(
+        new Error('Node creation failed')
+      );
+      
+      const config = {
+        nodeId: 'test-node',
+        type: 'oscillator',
+        parameters: { frequency: 440 },
+      };
+      
+      await expect(audioEngine.createAudioNode(config)).rejects.toThrow('Node creation failed');
+    });
+  });
+
+  describe('removeAudioNode', () => {
+    it('should remove an audio node', async () => {
+      await audioEngine.initialize();
+      
+      await audioEngine.removeAudioNode('test-node');
+      
+      expect(mockAudioRouter.removeNode).toHaveBeenCalledWith('test-node');
+    });
+  });
+
+  describe('connectAudioNodes', () => {
+    it('should connect two audio nodes', async () => {
+      await audioEngine.initialize();
+      
+      const connectionId = await audioEngine.connectAudioNodes(
+        'source-node',
+        'target-node',
+        'output',
+        'input'
+      );
+      
+      expect(mockAudioRouter.connectNodes).toHaveBeenCalledWith(
+        'source-node',
+        'target-node',
+        'output',
+        'input'
+      );
+      expect(connectionId).toBe('connection-id');
+    });
+
+    it('should handle connection errors', async () => {
+      await audioEngine.initialize();
+      mockAudioRouter.connectNodes.mockImplementationOnce(() => {
+        throw new Error('Connection failed');
+      });
+      
+      await expect(
+        audioEngine.connectAudioNodes('source-node', 'target-node', 'output', 'input')
+      ).rejects.toThrow('Connection failed');
+    });
+  });
+
+  describe('disconnectAudioNodes', () => {
+    it('should disconnect audio nodes', async () => {
+      await audioEngine.initialize();
+      
+      await audioEngine.disconnectAudioNodes('connection-id');
+      
+      expect(mockAudioRouter.disconnectNodes).toHaveBeenCalledWith('connection-id');
+    });
+  });
+
+  describe('setNodeParameter', () => {
+    it('should set a node parameter', async () => {
+      await audioEngine.initialize();
+      
+      audioEngine.setNodeParameter('test-node', 'frequency', 880);
+      
+      expect(mockAudioRouter.setNodeParameter).toHaveBeenCalledWith(
+        'test-node',
+        'frequency',
+        880
+      );
+    });
+  });
+
+  describe('getNodeParameter', () => {
+    it('should get a node parameter', async () => {
+      await audioEngine.initialize();
+      
+      const value = audioEngine.getNodeParameter('test-node', 'frequency');
+      
+      expect(mockAudioRouter.getNodeParameter).toHaveBeenCalledWith(
+        'test-node',
+        'frequency'
+      );
+      expect(value).toBe(0);
+    });
+  });
+
+  describe('setNodeParameterSmooth', () => {
+    it('should set a node parameter with smooth interpolation', async () => {
+      await audioEngine.initialize();
+      
+      audioEngine.setNodeParameterSmooth('test-node', 'frequency', 880, 1000);
+      
+      // Should start parameter interpolation
+      expect(mockAudioRouter.setNodeParameter).toHaveBeenCalled();
+    });
+  });
+
+  describe('getAudioNodes', () => {
+    it('should return audio nodes map', async () => {
+      await audioEngine.initialize();
+      
+      const nodes = audioEngine.getAudioNodes();
+      
+      expect(nodes).toBeInstanceOf(Map);
+    });
+  });
+
+  describe('getConnections', () => {
+    it('should return connections array', async () => {
+      await audioEngine.initialize();
+      
+      const connections = audioEngine.getConnections();
+      
+      expect(mockAudioRouter.getConnections).toHaveBeenCalled();
+      expect(connections).toEqual([]);
+    });
+  });
+
+  describe('getLatency', () => {
+    it('should return latency value', async () => {
+      await audioEngine.initialize();
+      
+      const latency = audioEngine.getLatency();
+      
+      expect(typeof latency).toBe('number');
+      expect(latency).toBeGreaterThanOrEqual(0);
+    });
+  });
+
+  describe('isContextSuspended', () => {
+    it('should return context suspension status', async () => {
+      await audioEngine.initialize();
+      
+      const isSuspended = audioEngine.isContextSuspended();
+      
+      expect(mockAudioContextManager.isSuspended).toHaveBeenCalled();
+      expect(typeof isSuspended).toBe('boolean');
+    });
+  });
+
+  describe('resumeContext', () => {
+    it('should resume the audio context', async () => {
+      await audioEngine.initialize();
+      
+      await audioEngine.resumeContext();
+      
+      expect(mockAudioContextManager.resume).toHaveBeenCalled();
+    });
+  });
+
+  describe('suspendContext', () => {
+    it('should suspend the audio context', async () => {
+      await audioEngine.initialize();
+      
+      audioEngine.suspendContext();
+      
+      expect(mockAudioContextManager.suspend).toHaveBeenCalled();
+    });
+  });
+
+  describe('clear', () => {
+    it('should clear all audio nodes and connections', async () => {
+      await audioEngine.initialize();
+      
+      audioEngine.clear();
+      
+      expect(mockAudioRouter.removeNode).toHaveBeenCalled();
+    });
+  });
+});

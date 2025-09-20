@@ -1,7 +1,7 @@
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { type NextRequest } from "next/server";
 import { appRouter } from "@/lib/routers";
-import { createContext } from "@/lib/context";
+import { createContextFromRequest } from "@/lib/context";
 import { validateApiStartup } from "@/lib/startup";
 
 const handler = (req: NextRequest) => {
@@ -17,7 +17,7 @@ const handler = (req: NextRequest) => {
     endpoint: "/api/trpc",
     req,
     router: appRouter,
-    createContext: () => createContext({ req, res: {} as any }),
+    createContext: () => createContextFromRequest(req),
     onError:
       process.env.NODE_ENV === "development"
         ? ({ path, error }) => {

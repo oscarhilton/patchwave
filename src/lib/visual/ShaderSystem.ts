@@ -1,8 +1,15 @@
-import * as THREE from 'three';
+import * as THREE from "three";
 
 export interface ShaderParameter {
   name: string;
-  type: 'float' | 'int' | 'vec2' | 'vec3' | 'vec4' | 'sampler2D' | 'samplerCube';
+  type:
+    | "float"
+    | "int"
+    | "vec2"
+    | "vec3"
+    | "vec4"
+    | "sampler2D"
+    | "samplerCube";
   value: any;
   min?: number;
   max?: number;
@@ -26,24 +33,25 @@ export class ShaderSystem {
   private static instance: ShaderSystem;
   private shaders: Map<string, CustomShader> = new Map();
   private defaultShaders: Map<string, CustomShader> = new Map();
-  
+
   private constructor() {
     this.initializeDefaultShaders();
   }
-  
+
   public static getInstance(): ShaderSystem {
     if (!ShaderSystem.instance) {
       ShaderSystem.instance = new ShaderSystem();
     }
     return ShaderSystem.instance;
   }
-  
+
   private initializeDefaultShaders(): void {
     // Audio Reactive Shader
     this.addDefaultShader({
-      id: 'audio-reactive',
-      name: 'Audio Reactive',
-      description: 'Shader that reacts to audio input with color and distortion',
+      id: "audio-reactive",
+      name: "Audio Reactive",
+      description:
+        "Shader that reacts to audio input with color and distortion",
       vertexShader: `
         uniform float u_time;
         uniform float u_audioLevel;
@@ -102,21 +110,69 @@ export class ShaderSystem {
         }
       `,
       parameters: new Map([
-        ['audioLevel', { name: 'audioLevel', type: 'float', value: 0.5, min: 0, max: 1, description: 'Audio input level' }],
-        ['frequency', { name: 'frequency', type: 'float', value: 1.0, min: 0.1, max: 5.0, description: 'Frequency multiplier' }],
-        ['baseColor', { name: 'baseColor', type: 'vec3', value: new THREE.Vector3(0.5, 0.3, 0.8), description: 'Base color' }],
-        ['saturation', { name: 'saturation', type: 'float', value: 1.0, min: 0, max: 2.0, description: 'Color saturation' }],
-        ['brightness', { name: 'brightness', type: 'float', value: 1.0, min: 0, max: 2.0, description: 'Brightness' }],
+        [
+          "audioLevel",
+          {
+            name: "audioLevel",
+            type: "float",
+            value: 0.5,
+            min: 0,
+            max: 1,
+            description: "Audio input level",
+          },
+        ],
+        [
+          "frequency",
+          {
+            name: "frequency",
+            type: "float",
+            value: 1.0,
+            min: 0.1,
+            max: 5.0,
+            description: "Frequency multiplier",
+          },
+        ],
+        [
+          "baseColor",
+          {
+            name: "baseColor",
+            type: "vec3",
+            value: new THREE.Vector3(0.5, 0.3, 0.8),
+            description: "Base color",
+          },
+        ],
+        [
+          "saturation",
+          {
+            name: "saturation",
+            type: "float",
+            value: 1.0,
+            min: 0,
+            max: 2.0,
+            description: "Color saturation",
+          },
+        ],
+        [
+          "brightness",
+          {
+            name: "brightness",
+            type: "float",
+            value: 1.0,
+            min: 0,
+            max: 2.0,
+            description: "Brightness",
+          },
+        ],
       ]),
       uniforms: {},
       enabled: true,
     });
-    
+
     // Fractal Shader
     this.addDefaultShader({
-      id: 'fractal',
-      name: 'Mandelbrot Fractal',
-      description: 'Real-time fractal generation with audio-reactive coloring',
+      id: "fractal",
+      name: "Mandelbrot Fractal",
+      description: "Real-time fractal generation with audio-reactive coloring",
       vertexShader: `
         varying vec2 vUv;
         
@@ -183,20 +239,58 @@ export class ShaderSystem {
         }
       `,
       parameters: new Map([
-        ['zoom', { name: 'zoom', type: 'float', value: 2.0, min: 0.1, max: 10.0, description: 'Zoom level' }],
-        ['offset', { name: 'offset', type: 'vec2', value: new THREE.Vector2(0.0, 0.0), description: 'Offset position' }],
-        ['iterations', { name: 'iterations', type: 'int', value: 50, min: 10, max: 200, description: 'Fractal iterations' }],
-        ['colorSpeed', { name: 'colorSpeed', type: 'float', value: 1.0, min: 0.1, max: 5.0, description: 'Color animation speed' }],
+        [
+          "zoom",
+          {
+            name: "zoom",
+            type: "float",
+            value: 2.0,
+            min: 0.1,
+            max: 10.0,
+            description: "Zoom level",
+          },
+        ],
+        [
+          "offset",
+          {
+            name: "offset",
+            type: "vec2",
+            value: new THREE.Vector2(0.0, 0.0),
+            description: "Offset position",
+          },
+        ],
+        [
+          "iterations",
+          {
+            name: "iterations",
+            type: "int",
+            value: 50,
+            min: 10,
+            max: 200,
+            description: "Fractal iterations",
+          },
+        ],
+        [
+          "colorSpeed",
+          {
+            name: "colorSpeed",
+            type: "float",
+            value: 1.0,
+            min: 0.1,
+            max: 5.0,
+            description: "Color animation speed",
+          },
+        ],
       ]),
       uniforms: {},
       enabled: true,
     });
-    
+
     // Glitch Shader
     this.addDefaultShader({
-      id: 'glitch',
-      name: 'Digital Glitch',
-      description: 'Digital glitch effects with RGB separation and noise',
+      id: "glitch",
+      name: "Digital Glitch",
+      description: "Digital glitch effects with RGB separation and noise",
       vertexShader: `
         varying vec2 vUv;
         
@@ -250,20 +344,60 @@ export class ShaderSystem {
         }
       `,
       parameters: new Map([
-        ['intensity', { name: 'intensity', type: 'float', value: 0.5, min: 0, max: 1, description: 'Glitch intensity' }],
-        ['speed', { name: 'speed', type: 'float', value: 1.0, min: 0.1, max: 3.0, description: 'Animation speed' }],
-        ['frequency', { name: 'frequency', type: 'float', value: 0.1, min: 0.01, max: 1.0, description: 'Glitch frequency' }],
-        ['colorShift', { name: 'colorShift', type: 'float', value: 0.2, min: 0, max: 1.0, description: 'RGB separation amount' }],
+        [
+          "intensity",
+          {
+            name: "intensity",
+            type: "float",
+            value: 0.5,
+            min: 0,
+            max: 1,
+            description: "Glitch intensity",
+          },
+        ],
+        [
+          "speed",
+          {
+            name: "speed",
+            type: "float",
+            value: 1.0,
+            min: 0.1,
+            max: 3.0,
+            description: "Animation speed",
+          },
+        ],
+        [
+          "frequency",
+          {
+            name: "frequency",
+            type: "float",
+            value: 0.1,
+            min: 0.01,
+            max: 1.0,
+            description: "Glitch frequency",
+          },
+        ],
+        [
+          "colorShift",
+          {
+            name: "colorShift",
+            type: "float",
+            value: 0.2,
+            min: 0,
+            max: 1.0,
+            description: "RGB separation amount",
+          },
+        ],
       ]),
       uniforms: {},
       enabled: true,
     });
-    
+
     // Voronoi Shader
     this.addDefaultShader({
-      id: 'voronoi',
-      name: 'Voronoi Pattern',
-      description: 'Voronoi cellular pattern with audio-reactive colors',
+      id: "voronoi",
+      name: "Voronoi Pattern",
+      description: "Voronoi cellular pattern with audio-reactive colors",
       vertexShader: `
         varying vec2 vUv;
         
@@ -336,37 +470,73 @@ export class ShaderSystem {
         }
       `,
       parameters: new Map([
-        ['scale', { name: 'scale', type: 'float', value: 1.0, min: 0.1, max: 5.0, description: 'Pattern scale' }],
-        ['speed', { name: 'speed', type: 'float', value: 1.0, min: 0.1, max: 3.0, description: 'Animation speed' }],
-        ['color1', { name: 'color1', type: 'vec3', value: new THREE.Vector3(0.8, 0.2, 0.4), description: 'Primary color' }],
-        ['color2', { name: 'color2', type: 'vec3', value: new THREE.Vector3(0.2, 0.8, 0.9), description: 'Secondary color' }],
+        [
+          "scale",
+          {
+            name: "scale",
+            type: "float",
+            value: 1.0,
+            min: 0.1,
+            max: 5.0,
+            description: "Pattern scale",
+          },
+        ],
+        [
+          "speed",
+          {
+            name: "speed",
+            type: "float",
+            value: 1.0,
+            min: 0.1,
+            max: 3.0,
+            description: "Animation speed",
+          },
+        ],
+        [
+          "color1",
+          {
+            name: "color1",
+            type: "vec3",
+            value: new THREE.Vector3(0.8, 0.2, 0.4),
+            description: "Primary color",
+          },
+        ],
+        [
+          "color2",
+          {
+            name: "color2",
+            type: "vec3",
+            value: new THREE.Vector3(0.2, 0.8, 0.9),
+            description: "Secondary color",
+          },
+        ],
       ]),
       uniforms: {},
       enabled: true,
     });
   }
-  
+
   private addDefaultShader(shader: CustomShader): void {
     this.defaultShaders.set(shader.id, shader);
   }
-  
+
   public createShader(shader: CustomShader): CustomShader {
     // Create uniforms from parameters
     const uniforms: { [key: string]: THREE.IUniform } = {
       u_time: { value: 0.0 },
     };
-    
+
     shader.parameters.forEach((parameter, name) => {
       uniforms[`u_${name}`] = { value: parameter.value };
     });
-    
+
     // Add audio data uniforms for reactive shaders
-    if (shader.id.includes('audio') || shader.id.includes('reactive')) {
+    if (shader.id.includes("audio") || shader.id.includes("reactive")) {
       uniforms.u_audioData = { value: new Float32Array(32) };
     }
-    
+
     shader.uniforms = uniforms;
-    
+
     // Create material
     try {
       shader.material = new THREE.ShaderMaterial({
@@ -379,56 +549,63 @@ export class ShaderSystem {
       console.error(`Failed to compile shader ${shader.name}:`, error);
       throw error;
     }
-    
+
     this.shaders.set(shader.id, shader);
     return shader;
   }
-  
+
   public getShader(shaderId: string): CustomShader | undefined {
     return this.shaders.get(shaderId) || this.defaultShaders.get(shaderId);
   }
-  
+
   public getAllShaders(): CustomShader[] {
     return Array.from(this.shaders.values());
   }
-  
+
   public getDefaultShaders(): CustomShader[] {
     return Array.from(this.defaultShaders.values());
   }
-  
-  public updateShaderParameter(shaderId: string, parameterName: string, value: any): void {
+
+  public updateShaderParameter(
+    shaderId: string,
+    parameterName: string,
+    value: any
+  ): void {
     const shader = this.shaders.get(shaderId);
     if (!shader) return;
-    
+
     const parameter = shader.parameters.get(parameterName);
     if (!parameter) return;
-    
+
     parameter.value = value;
-    
+
     // Update uniform
     const uniformName = `u_${parameterName}`;
     if (shader.uniforms[uniformName]) {
       shader.uniforms[uniformName].value = value;
     }
   }
-  
+
   public updateShaderTime(shaderId: string, time: number): void {
     const shader = this.shaders.get(shaderId);
     if (!shader || !shader.uniforms.u_time) return;
-    
+
     shader.uniforms.u_time.value = time;
   }
-  
-  public updateShaderAudioData(shaderId: string, audioData: Float32Array): void {
+
+  public updateShaderAudioData(
+    shaderId: string,
+    audioData: Float32Array
+  ): void {
     const shader = this.shaders.get(shaderId);
     if (!shader || !shader.uniforms.u_audioData) return;
-    
+
     const uniform = shader.uniforms.u_audioData.value as Float32Array;
     for (let i = 0; i < Math.min(audioData.length, uniform.length); i++) {
       uniform[i] = audioData[i] / 255.0;
     }
   }
-  
+
   public removeShader(shaderId: string): void {
     const shader = this.shaders.get(shaderId);
     if (shader && shader.material) {
@@ -436,41 +613,48 @@ export class ShaderSystem {
     }
     this.shaders.delete(shaderId);
   }
-  
-  public validateShader(vertexShader: string, fragmentShader: string): { valid: boolean; errors: string[] } {
+
+  public validateShader(
+    vertexShader: string,
+    fragmentShader: string
+  ): { valid: boolean; errors: string[] } {
     const errors: string[] = [];
-    
+
     try {
       // Try to create a temporary material to validate shaders
       const tempMaterial = new THREE.ShaderMaterial({
         vertexShader,
         fragmentShader,
       });
-      
+
       // Clean up
       tempMaterial.dispose();
-      
+
       return { valid: true, errors: [] };
     } catch (error) {
-      errors.push(error instanceof Error ? error.message : 'Unknown shader compilation error');
+      errors.push(
+        error instanceof Error
+          ? error.message
+          : "Unknown shader compilation error"
+      );
       return { valid: false, errors };
     }
   }
-  
+
   public getShaderParameterTypes(): { [key: string]: string[] } {
     return {
-      float: ['float'],
-      int: ['int'],
-      vec2: ['vec2'],
-      vec3: ['vec3'],
-      vec4: ['vec4'],
-      sampler2D: ['sampler2D'],
-      samplerCube: ['samplerCube'],
+      float: ["float"],
+      int: ["int"],
+      vec2: ["vec2"],
+      vec3: ["vec3"],
+      vec4: ["vec4"],
+      sampler2D: ["sampler2D"],
+      samplerCube: ["samplerCube"],
     };
   }
-  
+
   public dispose(): void {
-    this.shaders.forEach((shader) => {
+    this.shaders.forEach(shader => {
       if (shader.material) {
         shader.material.dispose();
       }
