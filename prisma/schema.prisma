@@ -1,0 +1,130 @@
+// Patchwave Database Schema
+// This schema defines all entities for the collaborative audio/visual playground
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User Entity
+model User {
+  id          String   @id @default(uuid())
+  email       String   @unique
+  username    String   @unique
+  displayName String
+  avatarUrl   String?
+  preferences Json     @default("{}")
+  subscription Json    @default("{}")
+  createdAt   DateTime @default(now())
+  lastLoginAt DateTime?
+  isActive    Boolean  @default(true)
+
+  // Relationships
+  assets        Asset[]
+  exportJobs    ExportJob[]
+  ownedGraphs   Graph[] @relation("GraphOwner")
+  collaborations GraphCollaborator[]
+
+  @@index([email])
+  @@index([username])
+  @@index([createdAt])
+  @@index([lastLoginAt])
+  @@map("users")
+}
+
+// Graph Entity
+model Graph {
+  id          String   @id @default(uuid())
+  ownerId     String
+  title       String
+  description String?
+  nodes       Json     @default("[]")
+  edges       Json     @default("[]")
+  meta        Json     @default("{}")
+  permissions Json     @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  version     Int      @default(1)
+
+  // Relationships
+  owner         User              @relation("GraphOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  collaborators GraphCollaborator[]
+  exportJobs    ExportJob[]
+
+  @@index([ownerId])
+  @@index([updatedAt])
+  @@index([createdAt])
+  @@map("graphs")
+}
+
+// Graph Collaborators
+model GraphCollaborator {
+  id      String   @id @default(uuid())
+  graphId String
+  userId  String
+  role    String   // "viewer" | "editor" | "admin"
+  addedAt DateTime @default(now())
+  addedBy String
+
+  // Relationships
+  graph Graph @relation(fields: [graphId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([graphId, userId])
+  @@index([graphId])
+  @@index([userId])
+  @@index([role])
+  @@map("graph_collaborators")
+}
+
+// Asset Entity
+model Asset {
+  id          String   @id @default(uuid())
+  ownerId     String
+  filename    String
+  contentType String
+  sizeBytes   BigInt
+  s3Key       String
+  s3Bucket    String
+  createdAt   DateTime @default(now())
+  isPublic    Boolean  @default(false)
+
+  // Relationships
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+  @@index([contentType])
+  @@index([createdAt])
+  @@index([isPublic])
+  @@map("assets")
+}
+
+// Export Job Entity
+model ExportJob {
+  id           String    @id @default(uuid())
+  graphId      String
+  userId       String
+  status       String    // "pending" | "processing" | "completed" | "failed"
+  format       String    // "wav" | "mp3" | "flac" | "mp4" | "webm"
+  quality      String    // "low" | "medium" | "high"
+  s3Key        String?
+  errorMessage String?
+  createdAt    DateTime  @default(now())
+  completedAt  DateTime?
+
+  // Relationships
+  graph Graph @relation(fields: [graphId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([graphId])
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([format])
+  @@map("export_jobs")
+}
