@@ -33,8 +33,9 @@ const envSchema = z.object({
   UPSTASH_REDIS_REST_URL: z
     .string()
     .url("UPSTASH_REDIS_REST_URL must be a valid URL")
-    .optional(),
-  UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
+    .optional()
+    .or(z.literal("")),
+  UPSTASH_REDIS_REST_TOKEN: z.string().optional().or(z.literal("")),
 
   // Storage (Future)
   AWS_ACCESS_KEY_ID: z.string().optional(),
@@ -65,9 +66,9 @@ const envSchema = z.object({
   NEXT_PUBLIC_MIXPANEL_TOKEN: z.string().optional(),
 
   // Monitoring (Optional)
-  SENTRY_DSN: z.string().url().optional(),
-  SENTRY_ORG: z.string().optional(),
-  SENTRY_PROJECT: z.string().optional(),
+  SENTRY_DSN: z.string().url().optional().or(z.literal("")),
+  SENTRY_ORG: z.string().optional().or(z.literal("")),
+  SENTRY_PROJECT: z.string().optional().or(z.literal("")),
 
   // Email (Optional)
   SMTP_HOST: z.string().optional(),

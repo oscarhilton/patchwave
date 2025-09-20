@@ -1,6 +1,7 @@
 import { AudioContextManager } from "./AudioContextManager";
 import { AudioRouter } from "./AudioRouter";
 import { BaseAudioProcessor, AudioParameter } from "./BaseAudioProcessor";
+import { TransportManager } from "./TransportManager";
 
 export interface AudioNodeConfig {
   id: string;
@@ -21,6 +22,7 @@ export class AudioEngine {
   private static instance: AudioEngine;
   private contextManager: AudioContextManager;
   private router: AudioRouter;
+  private transportManager: TransportManager;
   private isInitialized = false;
   private audioNodes: Map<string, AudioWorkletNode> = new Map();
   private parameterInterpolation: Map<
@@ -36,6 +38,7 @@ export class AudioEngine {
   private constructor() {
     this.contextManager = AudioContextManager.getInstance();
     this.router = AudioRouter.getInstance();
+    this.transportManager = TransportManager.getInstance();
   }
 
   public static getInstance(): AudioEngine {
@@ -52,6 +55,8 @@ export class AudioEngine {
 
     try {
       await this.contextManager.initialize();
+      await this.router.initialize();
+      await this.transportManager.initialize();
       this.isInitialized = true;
       console.log("AudioEngine initialized successfully");
     } catch (error) {
@@ -291,6 +296,87 @@ export class AudioEngine {
   public destroy(): void {
     this.clear();
     this.contextManager.destroy();
+    this.transportManager.dispose();
     this.isInitialized = false;
+  }
+
+  // Transport Controls
+  public getTransportManager(): TransportManager {
+    return this.transportManager;
+  }
+
+  public play(): void {
+    if (!this.isInitialized) {
+      throw new Error("AudioEngine not initialized");
+    }
+    this.transportManager.play();
+  }
+
+  public pause(): void {
+    if (!this.isInitialized) {
+      throw new Error("AudioEngine not initialized");
+    }
+    this.transportManager.pause();
+  }
+
+  public stop(): void {
+    if (!this.isInitialized) {
+      throw new Error("AudioEngine not initialized");
+    }
+    this.transportManager.stop();
+  }
+
+  public record(): void {
+    if (!this.isInitialized) {
+      throw new Error("AudioEngine not initialized");
+    }
+    this.transportManager.record();
+  }
+
+  public setBPM(bpm: number): void {
+    if (!this.isInitialized) {
+      throw new Error("AudioEngine not initialized");
+    }
+    this.transportManager.setBPM(bpm);
+  }
+
+  public getBPM(): number {
+    return this.transportManager.getBPM();
+  }
+
+  public setTimeSignature(numerator: number, denominator: number): void {
+    if (!this.isInitialized) {
+      throw new Error("AudioEngine not initialized");
+    }
+    this.transportManager.setTimeSignature(numerator, denominator);
+  }
+
+  public getTimeSignature(): [number, number] {
+    return this.transportManager.getTimeSignature();
+  }
+
+  public setLoopPoints(start: number, end: number): void {
+    if (!this.isInitialized) {
+      throw new Error("AudioEngine not initialized");
+    }
+    this.transportManager.setLoopPoints(start, end);
+  }
+
+  public toggleLoop(): void {
+    if (!this.isInitialized) {
+      throw new Error("AudioEngine not initialized");
+    }
+    this.transportManager.toggleLoop();
+  }
+
+  public toggleMetronome(): void {
+    if (!this.isInitialized) {
+      throw new Error("AudioEngine not initialized");
+    }
+    this.transportManager.toggleMetronome();
+  }
+
+  public getTransportState() {
+    return this.transportManager.getState();
   }
 }

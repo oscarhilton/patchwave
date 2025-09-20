@@ -31,6 +31,7 @@ import { useAudioEngine } from "../hooks/useAudioEngine";
 import { useVisualEngine } from "../hooks/useVisualEngine";
 import { AudioVisualization } from "./AudioVisualization";
 import { VisualEngineComponent } from "./VisualEngine";
+import { TransportControls } from "./TransportControls";
 import { useCollaboration } from "../hooks/useCollaboration";
 import { CollaborationToolbar } from "./CollaborationToolbar";
 import { UserPresence } from "./UserPresence";
@@ -86,12 +87,27 @@ export function FlowEditor({
     isContextSuspended,
     latency,
     error: audioError,
+    transportState,
     syncNodes,
     syncEdges,
     resumeContext,
     updateNodeParameter,
+    play,
+    pause,
+    stop,
+    record,
+    setBPM,
+    getBPM,
+    setTimeSignature,
+    getTimeSignature,
+    setLoopPoints,
+    toggleLoop,
+    toggleMetronome,
   } = useAudioEngine({
     autoInitialize: true,
+    onTransportChange: (state) => {
+      console.log('Transport state changed:', state);
+    },
   });
 
   // Visual engine integration
@@ -377,6 +393,17 @@ export function FlowEditor({
       )}
 
       <div className="flex h-full">
+        {/* Transport Controls */}
+        <div className="absolute bottom-4 left-4 right-4 z-30">
+          <TransportControls
+            className="max-w-4xl mx-auto"
+            showAdvanced={false}
+            onTransportChange={(state) => {
+              console.log('Transport state:', state);
+            }}
+          />
+        </div>
+
         {/* Main Flow Editor */}
         <div className="flex-1 relative">
           {/* User Presence Overlay */}

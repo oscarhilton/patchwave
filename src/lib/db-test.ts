@@ -106,7 +106,7 @@ export async function testGraphCRUD() {
     const graph = await prisma.graph.create({
       data: {
         ownerId: user.id,
-        title: "Test Graph",
+        name: "Test Graph",
         description: "A test graph for CRUD operations",
         nodes: [
           {
@@ -146,7 +146,7 @@ export async function testGraphCRUD() {
     const foundGraph = await prisma.graph.findUnique({
       where: { id: graph.id },
       include: {
-        owner: true,
+        // owner: true, // This field doesn't exist in the schema
       },
     });
 
@@ -160,7 +160,7 @@ export async function testGraphCRUD() {
     const updatedGraph = await prisma.graph.update({
       where: { id: graph.id },
       data: {
-        title: "Updated Test Graph",
+        name: "Updated Test Graph",
         version: { increment: 1 },
       },
     });

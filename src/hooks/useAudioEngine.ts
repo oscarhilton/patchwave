@@ -5,22 +5,26 @@ import {
   VisualizationConfig,
 } from "../lib/audio/AudioVisualizer";
 import { AudioParameter } from "../lib/audio/BaseAudioProcessor";
+import { TransportManager, TransportState } from "../lib/audio/TransportManager";
 import { Node, Edge } from "reactflow";
 
 export interface UseAudioEngineOptions {
   autoInitialize?: boolean;
   visualizationConfig?: VisualizationConfig;
+  onTransportChange?: (state: TransportState) => void;
 }
 
 export function useAudioEngine(options: UseAudioEngineOptions = {}) {
-  const { autoInitialize = true, visualizationConfig } = options;
+  const { autoInitialize = true, visualizationConfig, onTransportChange } = options;
 
   const audioEngineRef = useRef<AudioEngine | null>(null);
   const visualizerRef = useRef<AudioVisualizer | null>(null);
+  const transportManagerRef = useRef<TransportManager | null>(null);
   const [isInitialized, setIsInitialized] = useState(false);
   const [isContextSuspended, setIsContextSuspended] = useState(false);
   const [latency, setLatency] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [transportState, setTransportState] = useState<TransportState | null>(null);
 
   // Initialize audio engine
   useEffect(() => {
@@ -369,6 +373,7 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}) {
     isContextSuspended,
     latency,
     error,
+    transportState,
     createAudioNode,
     removeAudioNode,
     connectAudioNodes,
@@ -383,6 +388,21 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}) {
     getVisualizationData,
     syncNodes,
     syncEdges,
+    // Transport Controls
+    play: () => audioEngineRef.current?.play(),
+    pause: () => audioEngineRef.current?.pause(),
+    stop: () => audioEngineRef.current?.stop(),
+    record: () => audioEngineRef.current?.record(),
+    setBPM: (bpm: number) => audioEngineRef.current?.setBPM(bpm),
+    getBPM: () => audioEngineRef.current?.getBPM() || 120,
+    setTimeSignature: (numerator: number, denominator: number) => 
+      audioEngineRef.current?.setTimeSignature(numerator, denominator),
+    getTimeSignature: () => audioEngineRef.current?.getTimeSignature() || [4, 4],
+    setLoopPoints: (start: number, end: number) => 
+      audioEngineRef.current?.setLoopPoints(start, end),
+    toggleLoop: () => audioEngineRef.current?.toggleLoop(),
+    toggleMetronome: () => audioEngineRef.current?.toggleMetronome(),
+    getTransportManager: () => audioEngineRef.current?.getTransportManager(),
   };
 }
 
