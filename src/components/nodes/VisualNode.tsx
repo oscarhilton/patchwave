@@ -19,7 +19,7 @@ export interface VisualNodeData {
 
 export function VisualNode({ data, selected }: NodeProps<VisualNodeData>) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [visualEngine, setVisualEngine] = useState<VisualEngine | null>(null);
+  // const [visualEngine] = useState<VisualEngine | null>(null);
   const [effectsLibrary, setEffectsLibrary] =
     useState<VisualEffectsLibrary | null>(null);
   const [shaderSystem, setShaderSystem] = useState<ShaderSystem | null>(null);
@@ -28,7 +28,7 @@ export function VisualNode({ data, selected }: NodeProps<VisualNodeData>) {
 
   const effectType = data.effectType || "particles";
   const shaderId = data.shaderId;
-  const enabled = data.enabled !== false;
+  // const enabled = data.enabled !== false;
   const intensity = data.intensity || 1.0;
 
   useEffect(() => {

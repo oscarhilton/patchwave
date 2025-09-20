@@ -47,6 +47,9 @@ export default function Home() {
                   <Link href="/dashboard">
                     <Button size="lg">Go to Dashboard</Button>
                   </Link>
+                  <Link href="/components-demo">
+                    <Button size="lg" variant="outline">View Components</Button>
+                  </Link>
                 </div>
               </div>
             ) : (
@@ -60,6 +63,9 @@ export default function Home() {
                     <Button size="lg" variant="outline">
                       Sign Up
                     </Button>
+                  </Link>
+                  <Link href="/components-demo">
+                    <Button size="lg" variant="secondary">View Components</Button>
                   </Link>
                 </div>
               </div>

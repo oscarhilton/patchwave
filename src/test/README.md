@@ -24,12 +24,14 @@ src/test/
 ## Test Types
 
 ### 1. Unit Tests (Vitest)
+
 - **Location**: `src/**/*.test.{ts,tsx}`
 - **Framework**: Vitest
 - **Coverage**: >80% code coverage
 - **Purpose**: Test individual functions, components, and classes
 
 **Run unit tests:**
+
 ```bash
 npm run test
 npm run test:coverage
@@ -37,42 +39,50 @@ npm run test:ui
 ```
 
 ### 2. Integration Tests (Jest)
+
 - **Location**: `src/test/integration/`
 - **Framework**: Jest
 - **Purpose**: Test API endpoints, database operations, and service integrations
 
 **Run integration tests:**
+
 ```bash
 npm run test:integration
 ```
 
 ### 3. End-to-End Tests (Playwright)
+
 - **Location**: `src/test/e2e/`
 - **Framework**: Playwright
 - **Purpose**: Test complete user workflows and critical paths
 
 **Run E2E tests:**
+
 ```bash
 npm run test:e2e
 npm run test:e2e:ui
 ```
 
 ### 4. Performance Tests (k6)
+
 - **Location**: `src/test/performance/`
 - **Framework**: k6
 - **Purpose**: Test performance under load and measure latency
 
 **Run performance tests:**
+
 ```bash
 npm run test:performance
 ```
 
 ### 5. Accessibility Tests (Playwright + axe-core)
+
 - **Location**: `src/test/accessibility/`
 - **Framework**: Playwright + axe-core
 - **Purpose**: Test WCAG 2.1 AA compliance and accessibility
 
 **Run accessibility tests:**
+
 ```bash
 npm run test:accessibility
 ```
@@ -80,18 +90,21 @@ npm run test:accessibility
 ## Test Configuration
 
 ### Vitest Configuration
+
 - **File**: `vitest.config.ts`
 - **Environment**: jsdom
 - **Coverage**: v8 provider with 80% threshold
 - **Setup**: `src/test/setup.ts`
 
 ### Playwright Configuration
+
 - **File**: `playwright.config.ts`
 - **Browsers**: Chrome, Firefox, Safari, Mobile Chrome, Mobile Safari
 - **Base URL**: http://localhost:3000
 - **Parallel**: true
 
 ### Jest Configuration
+
 - **File**: `jest.config.js`
 - **Environment**: jsdom
 - **Setup**: `src/test/setup.ts`
@@ -100,23 +113,30 @@ npm run test:accessibility
 ## Test Utilities
 
 ### Test Utils (`src/test/utils/test-utils.tsx`)
+
 - Custom render function with providers
 - Mock data generators
 - Test helpers and utilities
 - Performance measurement helpers
 
 ### Mock Data Generators
-```typescript
-import { generateUser, generateProject, generateAudioNode } from '@/test/utils/test-utils';
 
-const user = generateUser({ name: 'Test User' });
-const project = generateProject({ name: 'Test Project' });
-const node = generateAudioNode({ type: 'oscillator' });
+```typescript
+import {
+  generateUser,
+  generateProject,
+  generateAudioNode,
+} from "@/test/utils/test-utils";
+
+const user = generateUser({ name: "Test User" });
+const project = generateProject({ name: "Test Project" });
+const node = generateAudioNode({ type: "oscillator" });
 ```
 
 ## Writing Tests
 
 ### Unit Test Example
+
 ```typescript
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
@@ -131,7 +151,7 @@ describe('Button Component', () => {
   it('should handle click events', () => {
     const handleClick = vi.fn();
     render(<Button onClick={handleClick}>Click me</Button>);
-    
+
     screen.getByText('Click me').click();
     expect(handleClick).toHaveBeenCalledTimes(1);
   });
@@ -139,18 +159,19 @@ describe('Button Component', () => {
 ```
 
 ### Integration Test Example
-```typescript
-import { describe, it, expect } from '@jest/globals';
-import { createMocks } from 'node-mocks-http';
 
-describe('API Integration', () => {
-  it('should create a project', async () => {
+```typescript
+import { describe, it, expect } from "@jest/globals";
+import { createMocks } from "node-mocks-http";
+
+describe("API Integration", () => {
+  it("should create a project", async () => {
     const { req, res } = createMocks({
-      method: 'POST',
-      body: { name: 'Test Project' },
+      method: "POST",
+      body: { name: "Test Project" },
     });
 
-    const { POST } = await import('@/app/api/projects/route');
+    const { POST } = await import("@/app/api/projects/route");
     const response = await POST(req);
     const data = await response.json();
 
@@ -161,13 +182,14 @@ describe('API Integration', () => {
 ```
 
 ### E2E Test Example
-```typescript
-import { test, expect } from '@playwright/test';
 
-test('should create a new project', async ({ page }) => {
-  await page.goto('/dashboard');
-  await page.click('text=New Project');
-  await expect(page).toHaveURL('/editor');
+```typescript
+import { test, expect } from "@playwright/test";
+
+test("should create a new project", async ({ page }) => {
+  await page.goto("/dashboard");
+  await page.click("text=New Project");
+  await expect(page).toHaveURL("/editor");
   await expect(page.locator('[data-testid="flow-editor"]')).toBeVisible();
 });
 ```
@@ -175,12 +197,14 @@ test('should create a new project', async ({ page }) => {
 ## Test Data Management
 
 ### Mock Services
+
 - **Database**: Prisma with in-memory database
 - **Authentication**: Mock sessions and tokens
 - **WebSocket**: Mock WebSocket connections
 - **Audio**: Mock Web Audio API
 
 ### Test Fixtures
+
 - User accounts with different roles
 - Sample audio projects
 - Mock API responses
@@ -189,6 +213,7 @@ test('should create a new project', async ({ page }) => {
 ## Performance Testing
 
 ### Metrics Tracked
+
 - **Audio Latency**: <100ms for audio operations
 - **Collaboration Sync**: <100ms for sync operations
 - **HTTP Response**: <200ms for API calls
@@ -196,6 +221,7 @@ test('should create a new project', async ({ page }) => {
 - **Concurrent Users**: Test with 50+ users
 
 ### Load Testing Scenarios
+
 - User registration and authentication
 - Audio project creation and editing
 - Real-time collaboration
@@ -205,6 +231,7 @@ test('should create a new project', async ({ page }) => {
 ## Accessibility Testing
 
 ### WCAG 2.1 AA Compliance
+
 - **Color Contrast**: Minimum 4.5:1 ratio
 - **Keyboard Navigation**: All functionality accessible via keyboard
 - **Screen Reader**: Proper ARIA labels and roles
@@ -212,6 +239,7 @@ test('should create a new project', async ({ page }) => {
 - **Form Validation**: Accessible error messages
 
 ### Test Coverage
+
 - All pages and components
 - Form interactions
 - Navigation flows
@@ -222,6 +250,7 @@ test('should create a new project', async ({ page }) => {
 ## CI/CD Integration
 
 ### GitHub Actions
+
 - **Unit Tests**: Run on every push/PR
 - **Integration Tests**: Run with test database
 - **E2E Tests**: Run with built application
@@ -229,6 +258,7 @@ test('should create a new project', async ({ page }) => {
 - **Accessibility Tests**: Run with axe-core
 
 ### Test Reports
+
 - **Coverage**: HTML and LCOV reports
 - **E2E**: Playwright HTML report
 - **Performance**: k6 JSON and HTML reports
@@ -237,6 +267,7 @@ test('should create a new project', async ({ page }) => {
 ## Debugging Tests
 
 ### Unit Tests
+
 ```bash
 # Run specific test file
 npm run test src/lib/audio/__tests__/AudioEngine.test.ts
@@ -249,6 +280,7 @@ npm run test:watch
 ```
 
 ### E2E Tests
+
 ```bash
 # Run with UI
 npm run test:e2e:ui
@@ -261,6 +293,7 @@ npx playwright test --debug
 ```
 
 ### Performance Tests
+
 ```bash
 # Run with custom options
 k6 run --vus 10 --duration 30s src/test/performance/audio-performance.test.js
@@ -272,24 +305,28 @@ k6 run --threshold http_req_duration=p(95)<100 src/test/performance/audio-perfor
 ## Best Practices
 
 ### Test Organization
+
 - Group related tests in describe blocks
 - Use descriptive test names
 - Follow AAA pattern (Arrange, Act, Assert)
 - Keep tests independent and isolated
 
 ### Mocking
+
 - Mock external dependencies
 - Use realistic test data
 - Reset mocks between tests
 - Test error scenarios
 
 ### Performance
+
 - Keep tests fast (<5 minutes total)
 - Use parallel execution
 - Optimize test data
 - Monitor test performance
 
 ### Maintenance
+
 - Update tests when features change
 - Remove obsolete tests
 - Keep test data current
@@ -298,12 +335,14 @@ k6 run --threshold http_req_duration=p(95)<100 src/test/performance/audio-perfor
 ## Troubleshooting
 
 ### Common Issues
+
 1. **Test Timeouts**: Increase timeout values
 2. **Flaky Tests**: Add proper waits and assertions
 3. **Mock Issues**: Check mock setup and teardown
 4. **Coverage Issues**: Add missing test cases
 
 ### Debug Tools
+
 - **Vitest UI**: Visual test runner
 - **Playwright Inspector**: E2E test debugging
 - **k6 Dashboard**: Performance test monitoring
@@ -312,12 +351,14 @@ k6 run --threshold http_req_duration=p(95)<100 src/test/performance/audio-perfor
 ## Contributing
 
 ### Adding New Tests
+
 1. Create test file in appropriate directory
 2. Follow naming convention: `*.test.{ts,tsx}` or `*.spec.ts`
 3. Add test to appropriate test suite
 4. Update documentation if needed
 
 ### Test Review Checklist
+
 - [ ] Tests cover the functionality
 - [ ] Tests are independent and isolated
 - [ ] Tests use appropriate assertions
