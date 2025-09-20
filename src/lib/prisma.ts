@@ -1,4 +1,5 @@
 import { PrismaClient } from "../../generated/prisma";
+import { config } from "./config";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -7,15 +8,12 @@ const globalForPrisma = globalThis as unknown as {
 export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
-    log:
-      process.env.NODE_ENV === "development"
-        ? ["query", "error", "warn"]
-        : ["error"],
+    log: config.database.logLevel as any,
     datasources: {
       db: {
-        url: process.env.DATABASE_URL,
+        url: config.database.url,
       },
     },
   });
 
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+if (!config.app.isProduction) globalForPrisma.prisma = prisma;

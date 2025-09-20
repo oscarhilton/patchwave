@@ -2,9 +2,18 @@ import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { type NextRequest } from "next/server";
 import { appRouter } from "@/lib/routers";
 import { createContext } from "@/lib/trpc";
+import { validateApiStartup } from "@/lib/startup";
 
-const handler = (req: NextRequest) =>
-  fetchRequestHandler({
+const handler = (req: NextRequest) => {
+  // Validate startup before handling requests
+  if (!validateApiStartup()) {
+    return new Response(
+      JSON.stringify({ error: "Application startup validation failed" }),
+      { status: 500, headers: { "Content-Type": "application/json" } }
+    );
+  }
+
+  return fetchRequestHandler({
     endpoint: "/api/trpc",
     req,
     router: appRouter,
@@ -18,5 +27,6 @@ const handler = (req: NextRequest) =>
           }
         : undefined,
   });
+};
 
 export { handler as GET, handler as POST };

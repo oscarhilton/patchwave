@@ -1,4 +1,4 @@
-// Patchwave Database Schema - SQLite Version
+// Patchwave Database Schema - PostgreSQL Version
 // This schema defines all entities for the collaborative audio/visual playground
 
 generator client {
@@ -7,8 +7,8 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = "file:./prisma/dev.db"
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 // User Entity
@@ -20,8 +20,8 @@ model User {
   avatarUrl   String?
   password    String?  // For credentials provider
   role        String   @default("viewer") // "viewer" | "editor" | "admin"
-  preferences String   @default("{}") // JSON as string
-  subscription String  @default("{}") // JSON as string
+  preferences Json     @default("{}")
+  subscription Json    @default("{}")
   createdAt   DateTime @default(now())
   lastLoginAt DateTime?
   isActive    Boolean  @default(true)
@@ -44,26 +44,26 @@ model User {
 // Graph Entity
 model Graph {
   id          String   @id @default(cuid())
-  userId      String   // owner ID
+  ownerId     String
   name        String
   description String?
-  nodes       String   @default("[]") // JSON as string
-  edges       String   @default("[]") // JSON as string
-  meta        String   @default("{}") // JSON as string
+  nodes       Json     @default("[]")
+  edges       Json     @default("[]")
+  meta        Json     @default("{}")
   isPublic    Boolean  @default(false)
-  tags        String   @default("[]") // JSON as string
+  tags        Json     @default("[]")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   version     Int      @default(1)
 
   // Relationships
-  user          User              @relation("GraphOwner", fields: [userId], references: [id], onDelete: Cascade)
+  user          User              @relation("GraphOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   collaborators GraphCollaborator[]
   exportJobs    ExportJob[]
   graphNodes    Node[]
   graphEdges    Edge[]
 
-  @@index([userId])
+  @@index([ownerId])
   @@index([updatedAt])
   @@index([createdAt])
   @@index([isPublic])
@@ -75,8 +75,8 @@ model Node {
   id        String   @id @default(cuid())
   graphId   String
   type      String
-  position  String   // JSON as string
-  data      String?  // JSON as string
+  position  Json
+  data      Json?
   label     String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -98,7 +98,7 @@ model Edge {
   sourceNodeId  String
   targetNodeId  String
   type          String?
-  data          String?  // JSON as string
+  data          Json?
   label         String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -138,20 +138,20 @@ model GraphCollaborator {
 // Asset Entity
 model Asset {
   id          String   @id @default(cuid())
-  userId      String   // owner ID
+  ownerId     String
   name        String
   type        String   // "audio" | "image" | "video" | "document"
   size        Int
   mimeType    String
   url         String
-  metadata    String?  // JSON as string
+  metadata    Json?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   // Relationships
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
-  @@index([userId])
+  @@index([ownerId])
   @@index([type])
   @@index([createdAt])
   @@map("assets")
@@ -161,7 +161,7 @@ model Asset {
 model ExportJob {
   id           String    @id @default(cuid())
   graphId      String
-  userId       String
+  ownerId      String
   status       String    // "pending" | "processing" | "completed" | "failed"
   format       String    // "wav" | "mp3" | "flac" | "mp4" | "webm"
   quality      String    // "low" | "medium" | "high"
@@ -172,10 +172,10 @@ model ExportJob {
 
   // Relationships
   graph Graph @relation(fields: [graphId], references: [id], onDelete: Cascade)
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
   @@index([graphId])
-  @@index([userId])
+  @@index([ownerId])
   @@index([status])
   @@index([createdAt])
   @@index([format])

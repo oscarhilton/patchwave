@@ -6,23 +6,31 @@ import DiscordProvider from "next-auth/providers/discord";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
+import { config } from "./config";
 import type { User } from "../../generated/prisma";
 
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma),
   providers: [
-    GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-    }),
-    GitHubProvider({
-      clientId: process.env.GITHUB_CLIENT_ID!,
-      clientSecret: process.env.GITHUB_CLIENT_SECRET!,
-    }),
-    DiscordProvider({
-      clientId: process.env.DISCORD_CLIENT_ID!,
-      clientSecret: process.env.DISCORD_CLIENT_SECRET!,
-    }),
+    // Only add providers that are configured
+    ...(config.auth.providers.google.enabled ? [
+      GoogleProvider({
+        clientId: config.auth.providers.google.clientId,
+        clientSecret: config.auth.providers.google.clientSecret,
+      })
+    ] : []),
+    ...(config.auth.providers.github.enabled ? [
+      GitHubProvider({
+        clientId: config.auth.providers.github.clientId,
+        clientSecret: config.auth.providers.github.clientSecret,
+      })
+    ] : []),
+    ...(config.auth.providers.discord.enabled ? [
+      DiscordProvider({
+        clientId: config.auth.providers.discord.clientId,
+        clientSecret: config.auth.providers.discord.clientSecret,
+      })
+    ] : []),
     CredentialsProvider({
       name: "credentials",
       credentials: {
@@ -61,11 +69,11 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   session: {
-    strategy: "jwt",
-    maxAge: 30 * 24 * 60 * 60, // 30 days
+    strategy: config.auth.session.strategy,
+    maxAge: config.auth.session.maxAge,
   },
   jwt: {
-    maxAge: 30 * 24 * 60 * 60, // 30 days
+    maxAge: config.auth.jwt.maxAge,
   },
   callbacks: {
     async jwt({ token, user, account }) {
@@ -148,11 +156,7 @@ export const authOptions: NextAuthOptions = {
       return true;
     },
   },
-  pages: {
-    signIn: "/auth/signin",
-    signUp: "/auth/signup",
-    error: "/auth/error",
-  },
+  pages: config.auth.pages,
   events: {
     async signIn({ user, account, profile, isNewUser }) {
       console.log("User signed in:", { user: user.email, isNewUser });
@@ -161,5 +165,5 @@ export const authOptions: NextAuthOptions = {
       console.log("User signed out:", { user: session?.user?.email });
     },
   },
-  debug: process.env.NODE_ENV === "development",
+  debug: config.app.isDevelopment,
 };

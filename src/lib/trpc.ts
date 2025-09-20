@@ -3,7 +3,15 @@ import { z } from "zod";
 import { createTRPCNext } from "@trpc/next";
 import { httpBatchLink } from "@trpc/client";
 import superjson from "superjson";
-import { rateLimit, strictRateLimit } from "./rate-limit";
+import { 
+  rateLimit, 
+  strictRateLimit, 
+  RateLimitTier, 
+  createRateLimitMiddleware,
+  isRateLimited,
+  getRateLimitHeaders,
+  getRetryAfter
+} from "./rate-limit";
 import { handleError, logError } from "./error-handler";
 
 // Create context type
@@ -46,39 +54,37 @@ export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
   });
 });
 
-// Rate limiting middleware
-export const rateLimitProcedure = t.procedure.use(async ({ ctx, next }) => {
-  const identifier = ctx.user?.id || "anonymous";
-  const { success, limit, reset, remaining } =
-    await rateLimit.limit(identifier);
-
-  if (!success) {
-    throw new TRPCError({
-      code: "TOO_MANY_REQUESTS",
-      message: `Rate limit exceeded. Try again in ${Math.ceil((reset - Date.now()) / 1000)} seconds.`,
-    });
-  }
-
-  return next({ ctx });
-});
-
-// Strict rate limiting middleware for sensitive operations
-export const strictRateLimitProcedure = t.procedure.use(
-  async ({ ctx, next }) => {
+// Rate limiting middleware factory
+export const createRateLimitProcedure = (tier: RateLimitTier = RateLimitTier.PUBLIC) => {
+  return t.procedure.use(async ({ ctx, next }) => {
     const identifier = ctx.user?.id || "anonymous";
-    const { success, limit, reset, remaining } =
-      await strictRateLimit.limit(identifier);
+    const rateLimitMiddleware = createRateLimitMiddleware(tier);
+    const result = await rateLimitMiddleware(identifier);
 
-    if (!success) {
+    if (isRateLimited(result)) {
       throw new TRPCError({
         code: "TOO_MANY_REQUESTS",
-        message: `Rate limit exceeded. Try again in ${Math.ceil((reset - Date.now()) / 1000)} seconds.`,
+        message: `Rate limit exceeded. Try again in ${getRetryAfter(result)} seconds.`,
+        cause: {
+          rateLimitHeaders: getRateLimitHeaders(result),
+          retryAfter: getRetryAfter(result),
+        },
       });
     }
 
     return next({ ctx });
-  }
-);
+  });
+};
+
+// Rate limiting middleware for different tiers
+export const rateLimitProcedure = createRateLimitProcedure(RateLimitTier.PUBLIC);
+export const authenticatedRateLimitProcedure = createRateLimitProcedure(RateLimitTier.AUTHENTICATED);
+export const adminRateLimitProcedure = createRateLimitProcedure(RateLimitTier.ADMIN);
+export const fileUploadRateLimitProcedure = createRateLimitProcedure(RateLimitTier.FILE_UPLOAD);
+export const passwordResetRateLimitProcedure = createRateLimitProcedure(RateLimitTier.PASSWORD_RESET);
+
+// Legacy rate limiting middleware for backward compatibility
+export const strictRateLimitProcedure = createRateLimitProcedure(RateLimitTier.AUTHENTICATED);
 
 // Error handling middleware
 export const errorHandlingProcedure = t.procedure.use(async ({ ctx, next }) => {
