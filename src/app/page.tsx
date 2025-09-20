@@ -1,3 +1,5 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -7,8 +9,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { useSession } from "next-auth/react";
+import Link from "next/link";
 
 export default function Home() {
+  const { data: session, status } = useSession();
+
   return (
     <div className="min-h-screen bg-background">
       <main className="container mx-auto px-4 py-8">
@@ -17,8 +23,47 @@ export default function Home() {
           <div className="text-center space-y-4">
             <h1 className="text-4xl font-bold text-foreground">Patchwave</h1>
             <p className="text-xl text-muted-foreground">
-              Collaborative audio production platform
+              Collaborative audio/visual playground
             </p>
+            <p className="text-lg text-muted-foreground">
+              Create, collaborate, and share real-time compositions with a
+              node-based interface
+            </p>
+          </div>
+
+          {/* Authentication Section */}
+          <div className="text-center space-y-4">
+            {status === "loading" ? (
+              <div className="animate-pulse">
+                <div className="h-10 bg-gray-200 rounded w-32 mx-auto"></div>
+              </div>
+            ) : session ? (
+              <div className="space-y-4">
+                <p className="text-lg">
+                  Welcome back,{" "}
+                  <span className="font-semibold">{session.user?.name}</span>!
+                </p>
+                <div className="flex gap-4 justify-center">
+                  <Link href="/dashboard">
+                    <Button size="lg">Go to Dashboard</Button>
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-lg">Get started with Patchwave</p>
+                <div className="flex gap-4 justify-center">
+                  <Link href="/auth/signin">
+                    <Button size="lg">Sign In</Button>
+                  </Link>
+                  <Link href="/auth/signup">
+                    <Button size="lg" variant="outline">
+                      Sign Up
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Component Showcase */}
