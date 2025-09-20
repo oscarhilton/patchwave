@@ -185,7 +185,7 @@ function parseFileSize(sizeStr: string): number {
     throw new Error(`Invalid file size format: ${sizeStr}`);
   }
   const multiplier = units[unit.toUpperCase() as keyof typeof units];
-  return Math.floor(parseFloat(size) * multiplier);
+  return Math.floor(parseFloat(size || "0") * multiplier);
 }
 
 /**

@@ -24,10 +24,13 @@ import { OscillatorNode } from "./nodes/OscillatorNode";
 import { GainNode } from "./nodes/GainNode";
 import { FilterNode } from "./nodes/FilterNode";
 import { OutputNode } from "./nodes/OutputNode";
+import { VisualNode } from "./nodes/VisualNode";
 import { ContextMenu } from "./ContextMenu";
 import { useKeyboardShortcuts } from "../hooks/useKeyboardShortcuts";
 import { useAudioEngine } from "../hooks/useAudioEngine";
+import { useVisualEngine } from "../hooks/useVisualEngine";
 import { AudioVisualization } from "./AudioVisualization";
+import { VisualEngineComponent } from "./VisualEngine";
 import { useCollaboration } from "../hooks/useCollaboration";
 import { CollaborationToolbar } from "./CollaborationToolbar";
 import { UserPresence } from "./UserPresence";
@@ -39,6 +42,7 @@ const nodeTypes: NodeTypes = {
   gain: GainNode,
   filter: FilterNode,
   output: OutputNode,
+  visual: VisualNode,
 };
 
 // Define edge types
@@ -87,6 +91,27 @@ export function FlowEditor({
     resumeContext,
     updateNodeParameter,
   } = useAudioEngine({
+    autoInitialize: true,
+  });
+
+  // Visual engine integration
+  const {
+    isInitialized: isVisualInitialized,
+    isRendering: isVisualRendering,
+    error: visualError,
+    performanceStats,
+    updateAudioData,
+    addVisualNode,
+    removeVisualNode,
+    updateVisualNode,
+    setVisualParameter,
+  } = useVisualEngine({
+    width: 400,
+    height: 300,
+    enableWebGL2: true,
+    enableAntialiasing: true,
+    enableShadows: true,
+    targetFPS: 60,
     autoInitialize: true,
   });
 
@@ -416,30 +441,75 @@ export function FlowEditor({
           </ReactFlow>
         </div>
 
-        {/* Audio Visualization Panel */}
+        {/* Visual Engine Panel */}
         <div className="w-80 border-l border-gray-200 bg-gray-50 p-4">
-          <AudioVisualization
-            type="both"
+          <h4 className="text-sm font-medium text-gray-700 mb-2">
+            Visual Engine
+          </h4>
+          
+          <VisualEngineComponent
             width={320}
             height={200}
-            updateRate={60}
-            onDataUpdate={data => {
-              // Handle visualization data updates
-              console.log("Audio data:", data);
+            enableWebGL2={true}
+            enableAntialiasing={true}
+            enableShadows={true}
+            targetFPS={60}
+            onPerformanceUpdate={(stats) => {
+              // Handle performance updates
+              console.log("Visual performance:", stats);
+            }}
+            onError={(error) => {
+              console.error("Visual engine error:", error);
             }}
           />
 
-          {/* Audio Engine Info */}
+          {/* Audio Visualization */}
+          <div className="mt-4">
+            <h5 className="text-xs font-medium text-gray-600 mb-2">Audio Analysis</h5>
+            <AudioVisualization
+              type="both"
+              width={320}
+              height={120}
+              updateRate={60}
+              onDataUpdate={data => {
+                // Update visual engine with audio data
+                if (data.frequencyData) {
+                  updateAudioData(data.frequencyData);
+                }
+              }}
+            />
+          </div>
+
+          {/* Engine Status */}
           <div className="mt-4 p-3 bg-white rounded-md border">
             <h4 className="text-sm font-medium text-gray-700 mb-2">
-              Audio Engine
+              Engine Status
             </h4>
             <div className="text-xs text-gray-600 space-y-1">
-              <div>
-                Status: {isAudioInitialized ? "Initialized" : "Not initialized"}
+              <div className="flex justify-between">
+                <span>Audio:</span>
+                <span className={isAudioInitialized ? "text-green-600" : "text-red-600"}>
+                  {isAudioInitialized ? "Ready" : "Not initialized"}
+                </span>
               </div>
-              <div>Latency: {latency.toFixed(2)}ms</div>
-              <div>Context: {isContextSuspended ? "Suspended" : "Running"}</div>
+              <div className="flex justify-between">
+                <span>Visual:</span>
+                <span className={isVisualInitialized ? "text-green-600" : "text-red-600"}>
+                  {isVisualInitialized ? "Ready" : "Not initialized"}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span>Latency:</span>
+                <span>{latency.toFixed(2)}ms</span>
+              </div>
+              <div className="flex justify-between">
+                <span>FPS:</span>
+                <span>{performanceStats.fps.toFixed(1)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Triangles:</span>
+                <span>{performanceStats.triangles.toLocaleString()}</span>
+              </div>
             </div>
           </div>
         </div>

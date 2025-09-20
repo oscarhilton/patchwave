@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Node } from "reactflow";
 import { cn } from "../lib/utils";
 import { useFlowStore } from "../lib/stores/flow-store";
+import { visualNodeTypes } from "./nodes/VisualNode";
 
 interface NodeTemplate {
   id: string;
@@ -63,6 +64,87 @@ const nodeTemplates: NodeTemplate[] = [
     defaultData: {
       volume: 0.8,
       pan: 0.0,
+    },
+  },
+  // Visual Nodes
+  {
+    id: "visual-particles",
+    label: "Particle System",
+    type: "visual",
+    category: "Visual Effects",
+    icon: "✨",
+    description: "Animated particle effects",
+    defaultData: {
+      type: "visual",
+      label: "Particle System",
+      effectType: "particles",
+      parameters: visualNodeTypes.particles.defaultParameters,
+      enabled: true,
+      intensity: 1.0,
+    },
+  },
+  {
+    id: "visual-waves",
+    label: "Audio Waves",
+    type: "visual",
+    category: "Visual Effects",
+    icon: "🌊",
+    description: "Waveform visualization",
+    defaultData: {
+      type: "visual",
+      label: "Audio Waves",
+      effectType: "waves",
+      parameters: visualNodeTypes.waves.defaultParameters,
+      enabled: true,
+      intensity: 1.0,
+    },
+  },
+  {
+    id: "visual-kaleidoscope",
+    label: "Kaleidoscope",
+    type: "visual",
+    category: "Visual Effects",
+    icon: "🔮",
+    description: "Symmetrical pattern effects",
+    defaultData: {
+      type: "visual",
+      label: "Kaleidoscope",
+      effectType: "kaleidoscope",
+      parameters: visualNodeTypes.kaleidoscope.defaultParameters,
+      enabled: true,
+      intensity: 1.0,
+    },
+  },
+  {
+    id: "visual-fractal",
+    label: "Fractal",
+    type: "visual",
+    category: "Visual Effects",
+    icon: "🌀",
+    description: "Mathematical fractal patterns",
+    defaultData: {
+      type: "visual",
+      label: "Fractal",
+      effectType: "fractal",
+      parameters: visualNodeTypes.fractal.defaultParameters,
+      enabled: true,
+      intensity: 1.0,
+    },
+  },
+  {
+    id: "visual-glitch",
+    label: "Digital Glitch",
+    type: "visual",
+    category: "Visual Effects",
+    icon: "📺",
+    description: "Digital distortion effects",
+    defaultData: {
+      type: "visual",
+      label: "Digital Glitch",
+      effectType: "glitch",
+      parameters: visualNodeTypes.glitch.defaultParameters,
+      enabled: true,
+      intensity: 1.0,
     },
   },
 ];

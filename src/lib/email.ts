@@ -49,7 +49,9 @@ export class EmailService {
    */
   async sendPasswordResetEmail(email: string, token: string): Promise<void> {
     if (!config.email.enabled) {
-      console.warn("Email service not configured, skipping password reset email");
+      console.warn(
+        "Email service not configured, skipping password reset email"
+      );
       return;
     }
 

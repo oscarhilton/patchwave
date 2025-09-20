@@ -1,5 +1,6 @@
 import { validateEnv } from "./env";
 import { validateConfig, getConfigSummary } from "./config";
+import { initializeAuthCleanup } from "./auth-cleanup";
 
 /**
  * Application startup validation
@@ -62,6 +63,14 @@ export function validateStartup(): {
     configValidation.warnings.forEach(warning =>
       console.warn(`  - ${warning}`)
     );
+  }
+
+  // Initialize auth cleanup service
+  try {
+    initializeAuthCleanup();
+    console.log("✅ Auth cleanup service initialized");
+  } catch (error) {
+    console.warn("⚠️  Failed to initialize auth cleanup service:", error);
   }
 
   console.log("✅ Application validation completed successfully");

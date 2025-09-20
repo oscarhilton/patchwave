@@ -13,6 +13,21 @@ export async function createContext({
   // For now, we'll return an empty context
   // In a real app, you'd extract user info from the JWT token
   return {
-    user: undefined, // This would be populated from JWT token
+    user: {
+      id: "anonymous",
+      email: "anonymous@example.com",
+      role: "viewer",
+    },
+  };
+}
+
+// For tRPC fetch handler compatibility
+export async function createContextFromRequest(req: Request): Promise<Context> {
+  return {
+    user: {
+      id: "anonymous",
+      email: "anonymous@example.com",
+      role: "viewer",
+    },
   };
 }

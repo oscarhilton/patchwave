@@ -10,9 +10,10 @@ export async function POST(request: NextRequest) {
   try {
     // Rate limiting
     const rateLimit = getRateLimiter(RateLimitTier.PASSWORD_RESET);
-    const ip = request.ip || request.headers.get("x-forwarded-for") || "anonymous";
+    const ip =
+      request.ip || request.headers.get("x-forwarded-for") || "anonymous";
     const rateLimitResult = await rateLimit.limit(ip);
-    
+
     if (!rateLimitResult.success) {
       return NextResponse.json(
         { error: "Too many requests. Please try again later." },

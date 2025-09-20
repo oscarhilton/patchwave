@@ -10,9 +10,10 @@ export async function POST(request: NextRequest) {
   try {
     // Rate limiting - use strict rate limiting for password reset
     const rateLimit = getRateLimiter(RateLimitTier.PASSWORD_RESET);
-    const ip = request.ip || request.headers.get("x-forwarded-for") || "anonymous";
+    const ip =
+      request.ip || request.headers.get("x-forwarded-for") || "anonymous";
     const rateLimitResult = await rateLimit.limit(ip);
-    
+
     if (!rateLimitResult.success) {
       return NextResponse.json(
         { error: "Too many requests. Please try again later." },
@@ -24,10 +25,7 @@ export async function POST(request: NextRequest) {
     const { email } = body;
 
     if (!email) {
-      return NextResponse.json(
-        { error: "Email is required" },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Email is required" }, { status: 400 });
     }
 
     // Validate email format
@@ -51,7 +49,8 @@ export async function POST(request: NextRequest) {
 
     // Always return success for security (don't reveal if user exists)
     return NextResponse.json({
-      message: "If an account with that email exists, a password reset link has been sent.",
+      message:
+        "If an account with that email exists, a password reset link has been sent.",
     });
   } catch (error) {
     console.error("Error in forgot-password API:", error);

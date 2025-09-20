@@ -19,7 +19,9 @@ export class AuthEmailService {
   /**
    * Send email verification for new user
    */
-  async sendEmailVerification(email: string): Promise<{ success: boolean; error?: string }> {
+  async sendEmailVerification(
+    email: string
+  ): Promise<{ success: boolean; error?: string }> {
     try {
       // Check if user exists
       const user = await prisma.user.findUnique({
@@ -56,7 +58,9 @@ export class AuthEmailService {
   /**
    * Verify email with token
    */
-  async verifyEmail(token: string): Promise<{ success: boolean; error?: string }> {
+  async verifyEmail(
+    token: string
+  ): Promise<{ success: boolean; error?: string }> {
     try {
       // Find verification token
       const verificationToken = await prisma.verificationToken.findUnique({
@@ -104,7 +108,9 @@ export class AuthEmailService {
   /**
    * Send password reset email
    */
-  async sendPasswordReset(email: string): Promise<{ success: boolean; error?: string }> {
+  async sendPasswordReset(
+    email: string
+  ): Promise<{ success: boolean; error?: string }> {
     try {
       // Check if user exists
       const user = await prisma.user.findUnique({
@@ -211,33 +217,54 @@ export class AuthEmailService {
   /**
    * Validate password strength
    */
-  validatePasswordStrength(password: string): { isValid: boolean; error?: string } {
+  validatePasswordStrength(password: string): {
+    isValid: boolean;
+    error?: string;
+  } {
     if (password.length < 8) {
-      return { isValid: false, error: "Password must be at least 8 characters long" };
+      return {
+        isValid: false,
+        error: "Password must be at least 8 characters long",
+      };
     }
 
     if (password.length > 128) {
-      return { isValid: false, error: "Password must be less than 128 characters" };
+      return {
+        isValid: false,
+        error: "Password must be less than 128 characters",
+      };
     }
 
     // Check for at least one uppercase letter
     if (!/[A-Z]/.test(password)) {
-      return { isValid: false, error: "Password must contain at least one uppercase letter" };
+      return {
+        isValid: false,
+        error: "Password must contain at least one uppercase letter",
+      };
     }
 
     // Check for at least one lowercase letter
     if (!/[a-z]/.test(password)) {
-      return { isValid: false, error: "Password must contain at least one lowercase letter" };
+      return {
+        isValid: false,
+        error: "Password must contain at least one lowercase letter",
+      };
     }
 
     // Check for at least one number
     if (!/\d/.test(password)) {
-      return { isValid: false, error: "Password must contain at least one number" };
+      return {
+        isValid: false,
+        error: "Password must contain at least one number",
+      };
     }
 
     // Check for at least one special character
     if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
-      return { isValid: false, error: "Password must contain at least one special character" };
+      return {
+        isValid: false,
+        error: "Password must contain at least one special character",
+      };
     }
 
     // Check for common passwords
@@ -255,7 +282,10 @@ export class AuthEmailService {
     ];
 
     if (commonPasswords.includes(password.toLowerCase())) {
-      return { isValid: false, error: "Password is too common, please choose a more secure password" };
+      return {
+        isValid: false,
+        error: "Password is too common, please choose a more secure password",
+      };
     }
 
     return { isValid: true };
@@ -290,7 +320,9 @@ export class AuthEmailService {
   /**
    * Resend verification email
    */
-  async resendVerification(email: string): Promise<{ success: boolean; error?: string }> {
+  async resendVerification(
+    email: string
+  ): Promise<{ success: boolean; error?: string }> {
     try {
       // Clean up any existing verification tokens for this email
       await prisma.verificationToken.deleteMany({
@@ -317,7 +349,8 @@ export const authUtils = {
    * Generate a secure random string
    */
   generateSecureToken(length: number = 32): string {
-    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    const chars =
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     let result = "";
     for (let i = 0; i < length; i++) {
       result += chars.charAt(Math.floor(Math.random() * chars.length));
@@ -335,7 +368,10 @@ export const authUtils = {
   /**
    * Verify password
    */
-  async verifyPassword(password: string, hashedPassword: string): Promise<boolean> {
+  async verifyPassword(
+    password: string,
+    hashedPassword: string
+  ): Promise<boolean> {
     return await bcrypt.compare(password, hashedPassword);
   },
 

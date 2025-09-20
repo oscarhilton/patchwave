@@ -26,7 +26,7 @@ export class UserService {
   ): Promise<User> {
     return await prisma.user.update({
       where: { id: userId },
-      data: { preferences },
+      data: { preferences: preferences as any },
     });
   }
 
@@ -48,7 +48,7 @@ export class GraphService {
     return await prisma.graph.findUnique({
       where: { id },
       include: {
-        owner: true,
+        // owner: true, // This field doesn't exist in the schema
         collaborators: {
           include: { user: true },
         },
@@ -63,7 +63,7 @@ export class GraphService {
     return await prisma.graph.update({
       where: { id: graphId },
       data: {
-        nodes,
+        nodes: nodes as any,
         version: { increment: 1 },
         updatedAt: new Date(),
       },
@@ -77,7 +77,7 @@ export class GraphService {
     return await prisma.graph.update({
       where: { id: graphId },
       data: {
-        edges,
+        edges: edges as any,
         version: { increment: 1 },
         updatedAt: new Date(),
       },
@@ -123,14 +123,14 @@ export class GraphService {
       orderBy: { updatedAt: "desc" },
       take: limit,
       include: {
-        owner: {
-          select: {
-            id: true,
-            username: true,
-            displayName: true,
-            avatarUrl: true,
-          },
-        },
+        // owner: {
+        //   select: {
+        //     id: true,
+        //     username: true,
+        //     displayName: true,
+        //     avatarUrl: true,
+        //   },
+        // },
       },
     });
   }
@@ -168,13 +168,13 @@ export class ExportJobService {
 
   static async getUserExportJobs(userId: string): Promise<any[]> {
     return await prisma.exportJob.findMany({
-      where: { userId },
+      where: { ownerId: userId },
       orderBy: { createdAt: "desc" },
       include: {
         graph: {
           select: {
             id: true,
-            title: true,
+            name: true,
           },
         },
       },
@@ -191,8 +191,8 @@ export class ExportJobService {
       where: { id },
       data: {
         status,
-        s3Key,
-        errorMessage,
+        s3Key: s3Key || null,
+        errorMessage: errorMessage || null,
         completedAt:
           status === "completed" || status === "failed" ? new Date() : null,
       },
@@ -222,7 +222,7 @@ export class SearchService {
   static async searchGraphs(query: string, userId?: string): Promise<Graph[]> {
     const where: Prisma.GraphWhereInput = {
       OR: [
-        { title: { contains: query, mode: "insensitive" } },
+        { name: { contains: query, mode: "insensitive" } },
         { description: { contains: query, mode: "insensitive" } },
         {
           meta: {
@@ -256,19 +256,19 @@ export class SearchService {
       where,
       orderBy: { updatedAt: "desc" },
       include: {
-        owner: {
-          select: {
-            id: true,
-            username: true,
-            displayName: true,
-            avatarUrl: true,
-          },
-        },
+        // owner: {
+        //   select: {
+        //     id: true,
+        //     username: true,
+        //     displayName: true,
+        //     avatarUrl: true,
+        //   },
+        // },
       },
     });
   }
 
-  static async searchUsers(query: string): Promise<User[]> {
+  static async searchUsers(query: string): Promise<any[]> {
     return await prisma.user.findMany({
       where: {
         OR: [
@@ -334,14 +334,14 @@ export class AnalyticsService {
       orderBy: { updatedAt: "desc" },
       take: limit,
       include: {
-        owner: {
-          select: {
-            id: true,
-            username: true,
-            displayName: true,
-            avatarUrl: true,
-          },
-        },
+        // owner: {
+        //   select: {
+        //     id: true,
+        //     username: true,
+        //     displayName: true,
+        //     avatarUrl: true,
+        //   },
+        // },
       },
     });
   }

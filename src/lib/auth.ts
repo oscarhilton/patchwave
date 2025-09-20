@@ -8,7 +8,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
 import { config } from "./config";
 import { authUtils } from "./auth-email";
-import type { User } from "../../generated/prisma";
+// Remove unused import
 
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma),
@@ -102,21 +102,21 @@ export const authOptions: NextAuthOptions = {
     maxAge: config.auth.jwt.maxAge,
   },
   callbacks: {
-    async jwt({ token, user, account }) {
+    async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
-        token.role = user.role || "viewer";
+        token.role = (user as any).role || "viewer";
       }
       return token;
     },
     async session({ session, token }) {
-      if (token) {
-        session.user.id = token.id as string;
-        session.user.role = token.role as string;
+      if (token && session.user) {
+        (session.user as any).id = token.id as string;
+        (session.user as any).role = token.role as string;
       }
       return session;
     },
-    async signIn({ user, account, profile }) {
+    async signIn({ user, account }) {
       if (account?.provider === "credentials") {
         return true;
       }
@@ -133,8 +133,8 @@ export const authOptions: NextAuthOptions = {
             await prisma.user.create({
               data: {
                 email: user.email!,
-                username: user.email!.split("@")[0],
-                displayName: user.name || user.email!.split("@")[0],
+                username: user.email?.split("@")[0] || "user",
+                displayName: user.name || user.email?.split("@")[0] || "User",
                 avatarUrl: user.image,
                 preferences: {
                   theme: "dark",
@@ -184,10 +184,10 @@ export const authOptions: NextAuthOptions = {
   },
   pages: config.auth.pages,
   events: {
-    async signIn({ user, account, profile, isNewUser }) {
+    async signIn({ user, account, isNewUser }) {
       console.log("User signed in:", { user: user.email, isNewUser });
     },
-    async signOut({ session, token }) {
+    async signOut({ session }) {
       console.log("User signed out:", { user: session?.user?.email });
     },
   },

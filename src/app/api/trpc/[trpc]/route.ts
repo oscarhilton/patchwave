@@ -1,7 +1,7 @@
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { type NextRequest } from "next/server";
 import { appRouter } from "@/lib/routers";
-import { createContext } from "@/lib/trpc";
+import { createContext } from "@/lib/context";
 import { validateApiStartup } from "@/lib/startup";
 
 const handler = (req: NextRequest) => {
