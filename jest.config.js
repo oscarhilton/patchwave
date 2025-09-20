@@ -6,7 +6,6 @@ module.exports = {
   transform: {
     "^.+\\.ts$": "ts-jest",
   },
-  transformIgnorePatterns: ["node_modules/(?!(superjson|@trpc)/)"],
   collectCoverageFrom: [
     "src/**/*.ts",
     "!src/**/*.d.ts",
@@ -15,6 +14,7 @@ module.exports = {
   coverageDirectory: "coverage",
   coverageReporters: ["text", "lcov", "html"],
   moduleNameMapper: {
-    "^superjson$": "<rootDir>/node_modules/superjson/dist/index.js",
+    "^superjson$": "<rootDir>/src/lib/__tests__/__mocks__/superjson.js",
   },
+  setupFilesAfterEnv: ["<rootDir>/test-env.js"],
 };

@@ -8,7 +8,12 @@ import {
   deleteUserSchema,
   listUsersSchema,
 } from "../schemas/user";
-import { createUserWithPassword, isEmailValid, isPasswordStrong, isUsernameValid } from "../auth-utils";
+import {
+  createUserWithPassword,
+  isEmailValid,
+  isPasswordStrong,
+  isUsernameValid,
+} from "../auth-utils";
 
 export const userRouter = router({
   create: publicProcedure
@@ -45,10 +50,7 @@ export const userRouter = router({
         // Check if user already exists
         const existingUser = await prisma.user.findFirst({
           where: {
-            OR: [
-              { email: input.email },
-              { username: username },
-            ],
+            OR: [{ email: input.email }, { username: username }],
           },
         });
 
@@ -288,64 +290,66 @@ export const userRouter = router({
       }
     }),
 
-  list: protectedProcedure.input(listUsersSchema).query(async ({ input, ctx }) => {
-    try {
-      // Only admins can list all users
-      if (ctx.user?.role !== "admin") {
+  list: protectedProcedure
+    .input(listUsersSchema)
+    .query(async ({ input, ctx }) => {
+      try {
+        // Only admins can list all users
+        if (ctx.user?.role !== "admin") {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "Only admins can list users",
+          });
+        }
+
+        // Get total count
+        const total = await prisma.user.count();
+
+        // Get users with pagination
+        const users = await prisma.user.findMany({
+          select: {
+            id: true,
+            email: true,
+            username: true,
+            displayName: true,
+            avatarUrl: true,
+            role: true,
+            createdAt: true,
+            lastLoginAt: true,
+            isActive: true,
+          },
+          orderBy: {
+            createdAt: "desc",
+          },
+          take: input.limit,
+          skip: input.offset,
+        });
+
+        return {
+          users: users.map(user => ({
+            id: user.id,
+            email: user.email,
+            username: user.username,
+            displayName: user.displayName,
+            avatarUrl: user.avatarUrl,
+            role: user.role,
+            createdAt: user.createdAt,
+            lastLoginAt: user.lastLoginAt,
+            isActive: user.isActive,
+          })),
+          total,
+          limit: input.limit,
+          offset: input.offset,
+        };
+      } catch (error) {
+        if (error instanceof TRPCError) {
+          throw error;
+        }
         throw new TRPCError({
-          code: "FORBIDDEN",
-          message: "Only admins can list users",
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to list users",
+          cause: error,
         });
       }
-
-      // Get total count
-      const total = await prisma.user.count();
-
-      // Get users with pagination
-      const users = await prisma.user.findMany({
-        select: {
-          id: true,
-          email: true,
-          username: true,
-          displayName: true,
-          avatarUrl: true,
-          role: true,
-          createdAt: true,
-          lastLoginAt: true,
-          isActive: true,
-        },
-        orderBy: {
-          createdAt: "desc",
-        },
-        take: input.limit,
-        skip: input.offset,
-      });
-
-      return {
-        users: users.map(user => ({
-          id: user.id,
-          email: user.email,
-          username: user.username,
-          displayName: user.displayName,
-          avatarUrl: user.avatarUrl,
-          role: user.role,
-          createdAt: user.createdAt,
-          lastLoginAt: user.lastLoginAt,
-          isActive: user.isActive,
-        })),
-        total,
-        limit: input.limit,
-        offset: input.offset,
-      };
-    } catch (error) {
-      if (error instanceof TRPCError) {
-        throw error;
-      }
-      throw new TRPCError({
-        code: "INTERNAL_SERVER_ERROR",
-        message: "Failed to list users",
-        cause: error,
-      });
-    }
-  }),
+    }),
 });

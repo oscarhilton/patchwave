@@ -81,7 +81,21 @@ const envSchema = z.object({
  * Validated environment variables
  * Throws error if validation fails
  */
-export const env = envSchema.parse(process.env);
+let _env: Env | null = null;
+
+export function getEnv(): Env {
+  if (_env === null) {
+    _env = envSchema.parse(process.env);
+  }
+  return _env;
+}
+
+// For backward compatibility, export as env (lazy loaded)
+export const env = new Proxy({} as Env, {
+  get(_target, prop) {
+    return getEnv()[prop as keyof Env];
+  },
+});
 
 /**
  * Type-safe environment variables
@@ -102,7 +116,7 @@ export function validateEnv(): {
     return { success: true, data };
   } catch (error) {
     if (error instanceof z.ZodError) {
-      const errorMessages = error.errors.map((err) => {
+      const errorMessages = error.errors.map(err => {
         const path = err.path.join(".");
         return `${path}: ${err.message}`;
       });
@@ -158,6 +172,4 @@ export const isAwsConfigured = Boolean(
 /**
  * Check if email is configured
  */
-export const isEmailConfigured = Boolean(
-  env.RESEND_API_KEY && env.EMAIL_FROM
-);
+export const isEmailConfigured = Boolean(env.RESEND_API_KEY && env.EMAIL_FROM);

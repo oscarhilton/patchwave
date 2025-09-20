@@ -18,7 +18,7 @@ export const graphRouter = router({
           data: {
             ownerId: ctx.user!.id,
             name: input.name,
-            description: input.description,
+            description: input.description || null,
             isPublic: input.isPublic,
             nodes: [],
             edges: [],
@@ -88,9 +88,9 @@ export const graphRouter = router({
         }
 
         // Check if user has access to the graph
-        const hasAccess = 
-          graph.ownerId === ctx.user!.id || 
-          graph.isPublic || 
+        const hasAccess =
+          graph.ownerId === ctx.user!.id ||
+          graph.isPublic ||
           graph.collaborators.some(collab => collab.userId === ctx.user!.id) ||
           ctx.user!.role === "admin";
 
@@ -154,11 +154,12 @@ export const graphRouter = router({
         }
 
         // Check if user owns the graph or is a collaborator with edit permissions
-        const canEdit = 
+        const canEdit =
           existingGraph.ownerId === ctx.user!.id ||
-          existingGraph.collaborators.some(collab => 
-            collab.userId === ctx.user!.id && 
-            (collab.role === "editor" || collab.role === "admin")
+          existingGraph.collaborators.some(
+            collab =>
+              collab.userId === ctx.user!.id &&
+              (collab.role === "editor" || collab.role === "admin")
           ) ||
           ctx.user!.role === "admin";
 
@@ -174,7 +175,9 @@ export const graphRouter = router({
           where: { id: input.id },
           data: {
             ...(input.name && { name: input.name }),
-            ...(input.description !== undefined && { description: input.description }),
+            ...(input.description !== undefined && {
+              description: input.description,
+            }),
             ...(input.isPublic !== undefined && { isPublic: input.isPublic }),
             version: { increment: 1 },
           },
@@ -223,9 +226,8 @@ export const graphRouter = router({
         }
 
         // Check if user owns the graph or is admin
-        const canDelete = 
-          existingGraph.ownerId === ctx.user!.id ||
-          ctx.user!.role === "admin";
+        const canDelete =
+          existingGraph.ownerId === ctx.user!.id || ctx.user!.role === "admin";
 
         if (!canDelete) {
           throw new TRPCError({
@@ -260,7 +262,7 @@ export const graphRouter = router({
     .query(async ({ input, ctx }) => {
       try {
         // Build where clause for filtering
-        const whereClause: any = {
+        const whereClause = {
           OR: [
             { ownerId: ctx.user!.id }, // User's own graphs
             { isPublic: true }, // Public graphs
@@ -276,7 +278,7 @@ export const graphRouter = router({
 
         // Add public filter if specified
         if (input.isPublic !== undefined) {
-          whereClause.isPublic = input.isPublic;
+          whereClause.AND = [{ isPublic: input.isPublic }];
         }
 
         // Get total count

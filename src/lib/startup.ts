@@ -41,17 +41,27 @@ export function validateStartup(): {
   // Log configuration summary
   const summary = getConfigSummary();
   console.log("📋 Configuration summary:");
-  console.log(`  App: ${summary.app.name} v${summary.app.version} (${summary.app.environment})`);
-  console.log(`  Auth providers: ${summary.auth.providers.join(", ") || "none"}`);
-  console.log(`  Features: ${Object.entries(summary.features)
-    .filter(([, enabled]) => enabled)
-    .map(([feature]) => feature)
-    .join(", ") || "none"}`);
+  console.log(
+    `  App: ${summary.app.name} v${summary.app.version} (${summary.app.environment})`
+  );
+  console.log(
+    `  Auth providers: ${summary.auth.providers.join(", ") || "none"}`
+  );
+  console.log(
+    `  Features: ${
+      Object.entries(summary.features)
+        .filter(([, enabled]) => enabled)
+        .map(([feature]) => feature)
+        .join(", ") || "none"
+    }`
+  );
 
   // Log warnings if any
   if (configValidation.warnings.length > 0) {
     console.warn("⚠️  Configuration warnings:");
-    configValidation.warnings.forEach(warning => console.warn(`  - ${warning}`));
+    configValidation.warnings.forEach(warning =>
+      console.warn(`  - ${warning}`)
+    );
   }
 
   console.log("✅ Application validation completed successfully");
@@ -69,7 +79,7 @@ export function validateStartup(): {
 export function initializeApp(): boolean {
   try {
     const validation = validateStartup();
-    
+
     if (!validation.success) {
       console.error("❌ Application startup failed due to validation errors");
       process.exit(1);
@@ -90,7 +100,10 @@ export function validateApiStartup(): boolean {
   try {
     const envValidation = validateEnv();
     if (!envValidation.success) {
-      console.error("❌ API startup failed - environment validation error:", envValidation.error);
+      console.error(
+        "❌ API startup failed - environment validation error:",
+        envValidation.error
+      );
       return false;
     }
     return true;

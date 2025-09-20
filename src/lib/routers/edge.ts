@@ -30,9 +30,9 @@ export const edgeRouter = router({
         }
 
         // Check if user has access to the graph
-        const hasAccess = 
-          graph.userId === ctx.user!.id || 
-          graph.isPublic || 
+        const hasAccess =
+          graph.ownerId === ctx.user!.id ||
+          graph.isPublic ||
           graph.collaborators.some(collab => collab.userId === ctx.user!.id) ||
           ctx.user!.role === "admin";
 
@@ -89,7 +89,7 @@ export const edgeRouter = router({
             sourceNodeId: input.sourceNodeId,
             targetNodeId: input.targetNodeId,
             type: input.type,
-            data: JSON.stringify(input.data || {}),
+            data: input.data || {},
             label: input.data?.label || `${input.type} connection`,
           },
         });
@@ -100,7 +100,7 @@ export const edgeRouter = router({
           sourceNodeId: edge.sourceNodeId,
           targetNodeId: edge.targetNodeId,
           type: edge.type,
-          data: JSON.parse(edge.data || "{}"),
+          data: edge.data,
           label: edge.label,
           createdAt: edge.createdAt,
           updatedAt: edge.updatedAt,
@@ -138,10 +138,12 @@ export const edgeRouter = router({
       }
 
       // Check if user has access to the edge's graph
-      const hasAccess = 
-        edge.graph.userId === ctx.user!.id || 
-        edge.graph.isPublic || 
-        edge.graph.collaborators.some(collab => collab.userId === ctx.user!.id) ||
+      const hasAccess =
+        edge.graph.ownerId === ctx.user!.id ||
+        edge.graph.isPublic ||
+        edge.graph.collaborators.some(
+          collab => collab.userId === ctx.user!.id
+        ) ||
         ctx.user!.role === "admin";
 
       if (!hasAccess) {
@@ -157,7 +159,7 @@ export const edgeRouter = router({
         sourceNodeId: edge.sourceNodeId,
         targetNodeId: edge.targetNodeId,
         type: edge.type,
-        data: JSON.parse(edge.data || "{}"),
+        data: edge.data,
         label: edge.label,
         createdAt: edge.createdAt,
         updatedAt: edge.updatedAt,
@@ -197,11 +199,12 @@ export const edgeRouter = router({
         }
 
         // Check if user has access to the edge's graph
-        const hasAccess = 
-          edge.graph.userId === ctx.user!.id || 
-          edge.graph.collaborators.some(collab => 
-            collab.userId === ctx.user!.id && 
-            (collab.role === "editor" || collab.role === "admin")
+        const hasAccess =
+          edge.graph.ownerId === ctx.user!.id ||
+          edge.graph.collaborators.some(
+            collab =>
+              collab.userId === ctx.user!.id &&
+              (collab.role === "editor" || collab.role === "admin")
           ) ||
           ctx.user!.role === "admin";
 
@@ -217,7 +220,7 @@ export const edgeRouter = router({
           where: { id: input.id },
           data: {
             ...(input.type && { type: input.type }),
-            ...(input.data && { data: JSON.stringify(input.data) }),
+            ...(input.data && { data: input.data }),
             ...(input.data?.label && { label: input.data.label }),
           },
         });
@@ -228,7 +231,7 @@ export const edgeRouter = router({
           sourceNodeId: updatedEdge.sourceNodeId,
           targetNodeId: updatedEdge.targetNodeId,
           type: updatedEdge.type,
-          data: JSON.parse(updatedEdge.data || "{}"),
+          data: updatedEdge.data,
           label: updatedEdge.label,
           createdAt: updatedEdge.createdAt,
           updatedAt: updatedEdge.updatedAt,
@@ -248,35 +251,136 @@ export const edgeRouter = router({
   delete: protectedProcedure
     .input(deleteEdgeSchema)
     .mutation(async ({ input, ctx }) => {
-      // TODO: Implement edge deletion with database
-      // Check if user has access to the edge's graph
-      return {
-        success: true,
-        deletedAt: new Date(),
-      };
+      try {
+        const edge = await prisma.edge.findUnique({
+          where: { id: input.id },
+          include: {
+            graph: {
+              include: {
+                collaborators: true,
+              },
+            },
+          },
+        });
+
+        if (!edge) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Edge not found",
+          });
+        }
+
+        // Check if user has access to the edge's graph
+        const hasAccess =
+          edge.graph.ownerId === ctx.user!.id ||
+          edge.graph.collaborators.some(
+            collab =>
+              collab.userId === ctx.user!.id &&
+              (collab.role === "editor" || collab.role === "admin")
+          ) ||
+          ctx.user!.role === "admin";
+
+        if (!hasAccess) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "You don't have permission to delete this edge",
+          });
+        }
+
+        // Delete edge
+        await prisma.edge.delete({
+          where: { id: input.id },
+        });
+
+        return {
+          success: true,
+          deletedAt: new Date(),
+        };
+      } catch (error) {
+        if (error instanceof TRPCError) {
+          throw error;
+        }
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to delete edge",
+          cause: error,
+        });
+      }
     }),
 
   list: protectedProcedure
     .input(listEdgesSchema)
     .query(async ({ input, ctx }) => {
-      // TODO: Implement edge listing from database
-      // Check if user has access to the graph
-      return {
-        edges: [
-          {
-            id: "edge_1",
-            graphId: input.graphId,
-            sourceNodeId: "node_1",
-            targetNodeId: "node_2",
-            type: "connection",
-            data: {},
-            userId: ctx.user!.id,
-            createdAt: new Date(),
+      try {
+        // Check if graph exists and user has access
+        const graph = await prisma.graph.findUnique({
+          where: { id: input.graphId },
+          include: {
+            collaborators: true,
           },
-        ],
-        total: 1,
-        limit: input.limit,
-        offset: input.offset,
-      };
+        });
+
+        if (!graph) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Graph not found",
+          });
+        }
+
+        // Check if user has access to the graph
+        const hasAccess =
+          graph.ownerId === ctx.user!.id ||
+          graph.isPublic ||
+          graph.collaborators.some(collab => collab.userId === ctx.user!.id) ||
+          ctx.user!.role === "admin";
+
+        if (!hasAccess) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "You don't have access to this graph",
+          });
+        }
+
+        // Get total count
+        const total = await prisma.edge.count({
+          where: { graphId: input.graphId },
+        });
+
+        // Get edges with pagination
+        const edges = await prisma.edge.findMany({
+          where: { graphId: input.graphId },
+          orderBy: {
+            createdAt: "desc",
+          },
+          take: input.limit,
+          skip: input.offset,
+        });
+
+        return {
+          edges: edges.map(edge => ({
+            id: edge.id,
+            graphId: edge.graphId,
+            sourceNodeId: edge.sourceNodeId,
+            targetNodeId: edge.targetNodeId,
+            type: edge.type,
+            data: JSON.parse(edge.data || "{}"),
+            label: edge.label,
+            createdAt: edge.createdAt,
+            updatedAt: edge.updatedAt,
+          })),
+          total,
+          limit: input.limit,
+          offset: input.offset,
+        };
+      } catch (error) {
+        if (error instanceof TRPCError) {
+          throw error;
+        }
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to list edges",
+          cause: error,
+        });
+      }
     }),
 });

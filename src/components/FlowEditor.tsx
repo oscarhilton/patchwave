@@ -28,6 +28,9 @@ import { ContextMenu } from "./ContextMenu";
 import { useKeyboardShortcuts } from "../hooks/useKeyboardShortcuts";
 import { useAudioEngine } from "../hooks/useAudioEngine";
 import { AudioVisualization } from "./AudioVisualization";
+import { useCollaboration } from "../hooks/useCollaboration";
+import { CollaborationToolbar } from "./CollaborationToolbar";
+import { UserPresence } from "./UserPresence";
 
 // Define node types
 const nodeTypes: NodeTypes = {
@@ -43,9 +46,19 @@ const edgeTypes: EdgeTypes = {};
 
 interface FlowEditorProps {
   className?: string;
+  roomId?: string;
+  userId?: string;
+  userName?: string;
+  enableCollaboration?: boolean;
 }
 
-export function FlowEditor({ className }: FlowEditorProps) {
+export function FlowEditor({
+  className,
+  roomId = "default-room",
+  userId = "user-" + Date.now(),
+  userName = "Anonymous",
+  enableCollaboration = true,
+}: FlowEditorProps) {
   const {
     nodes,
     edges,
@@ -75,6 +88,32 @@ export function FlowEditor({ className }: FlowEditorProps) {
     updateNodeParameter,
   } = useAudioEngine({
     autoInitialize: true,
+  });
+
+  // Collaboration integration
+  const {
+    isInitialized: isCollaborationInitialized,
+    isConnected: isCollaborationConnected,
+    connectionStatus: collaborationStatus,
+    users: collaborationUsers,
+    flowState: collaborationFlowState,
+    error: collaborationError,
+    connect: connectCollaboration,
+    disconnect: disconnectCollaboration,
+    setNodes: setCollaborationNodes,
+    setEdges: setCollaborationEdges,
+    setViewport: setCollaborationViewport,
+    setCursor,
+    setSelection,
+    clearSelection,
+  } = useCollaboration({
+    roomId,
+    userId,
+    userName,
+    userColor: "#3b82f6",
+    websocketUrl: "ws://localhost:1234",
+    enableOffline: true,
+    autoConnect: enableCollaboration,
   });
 
   const [contextMenu, setContextMenu] = useState<{
@@ -108,6 +147,68 @@ export function FlowEditor({ className }: FlowEditorProps) {
       syncEdges(edgesState);
     }
   }, [edgesState, isAudioInitialized, syncEdges]);
+
+  // Sync with collaboration when nodes or edges change
+  React.useEffect(() => {
+    if (isCollaborationInitialized && enableCollaboration) {
+      setCollaborationNodes(nodesState);
+    }
+  }, [
+    nodesState,
+    isCollaborationInitialized,
+    enableCollaboration,
+    setCollaborationNodes,
+  ]);
+
+  React.useEffect(() => {
+    if (isCollaborationInitialized && enableCollaboration) {
+      setCollaborationEdges(edgesState);
+    }
+  }, [
+    edgesState,
+    isCollaborationInitialized,
+    enableCollaboration,
+    setCollaborationEdges,
+  ]);
+
+  // Sync collaboration state back to local state
+  React.useEffect(() => {
+    if (
+      isCollaborationInitialized &&
+      enableCollaboration &&
+      collaborationFlowState
+    ) {
+      // Only update if the collaboration state is different from local state
+      if (
+        JSON.stringify(collaborationFlowState.nodes) !==
+        JSON.stringify(nodesState)
+      ) {
+        setNodes(collaborationFlowState.nodes);
+      }
+      if (
+        JSON.stringify(collaborationFlowState.edges) !==
+        JSON.stringify(edgesState)
+      ) {
+        setEdges(collaborationFlowState.edges);
+      }
+      if (
+        JSON.stringify(collaborationFlowState.viewport) !==
+        JSON.stringify(viewport)
+      ) {
+        setViewport(collaborationFlowState.viewport);
+      }
+    }
+  }, [
+    collaborationFlowState,
+    isCollaborationInitialized,
+    enableCollaboration,
+    nodesState,
+    edgesState,
+    viewport,
+    setNodes,
+    setEdges,
+    setViewport,
+  ]);
 
   const onConnectHandler = useCallback(
     (connection: Connection) => {
@@ -230,9 +331,38 @@ export function FlowEditor({ className }: FlowEditorProps) {
         </div>
       )}
 
+      {/* Collaboration Status */}
+      {enableCollaboration && collaborationError && (
+        <div className="absolute top-4 left-4 bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded-md z-10">
+          Collaboration Error: {collaborationError}
+        </div>
+      )}
+
+      {/* Collaboration Toolbar */}
+      {enableCollaboration && (
+        <div className="absolute top-4 left-4 z-10">
+          <CollaborationToolbar
+            isConnected={isCollaborationConnected}
+            connectionStatus={collaborationStatus}
+            users={collaborationUsers}
+            onConnect={connectCollaboration}
+            onDisconnect={disconnectCollaboration}
+          />
+        </div>
+      )}
+
       <div className="flex h-full">
         {/* Main Flow Editor */}
-        <div className="flex-1">
+        <div className="flex-1 relative">
+          {/* User Presence Overlay */}
+          {enableCollaboration && (
+            <UserPresence
+              className="absolute inset-0 pointer-events-none z-20"
+              users={collaborationUsers}
+              viewport={viewport}
+            />
+          )}
+
           <ReactFlow
             nodes={nodesState}
             edges={edgesState}

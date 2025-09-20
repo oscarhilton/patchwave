@@ -38,9 +38,11 @@ Patchwave is built using a modern, scalable architecture:
 2. **Environment setup**
 
    ```bash
-   cp .env.example .env.local
+   cp env.example .env.local
    # Edit .env.local with your configuration
    ```
+
+   See the [Environment Configuration](#environment-configuration) section below for detailed setup instructions.
 
 3. **Database setup**
 
@@ -94,6 +96,271 @@ import { User } from "@/types";
 // ❌ Avoid
 import { Button } from "../../../components/ui/button";
 ```
+
+## 🔧 Environment Configuration
+
+### Overview
+
+Patchwave uses a comprehensive environment validation system to ensure all required configuration is present and valid. The system validates environment variables on application startup and provides clear error messages for missing or invalid configurations.
+
+### Environment Files
+
+- `env.example` - Template with all available environment variables
+- `.env.local` - Local development configuration (not committed to git)
+- `.env.production` - Production configuration (deployed separately)
+
+### Required Variables
+
+#### Database
+
+```env
+# PostgreSQL connection string (required)
+DATABASE_URL="postgresql://username:password@localhost:5432/patchwave"
+
+# Direct database connection for migrations (optional)
+DIRECT_URL="postgresql://username:password@localhost:5432/patchwave"
+```
+
+#### Authentication
+
+```env
+# NextAuth.js secret (required, minimum 32 characters)
+NEXTAUTH_SECRET="your-secret-key-must-be-at-least-32-characters-long"
+
+# Application URL (required)
+NEXTAUTH_URL="http://localhost:3000"
+```
+
+#### OAuth Providers (At least one required)
+
+```env
+# Google OAuth (optional)
+GOOGLE_CLIENT_ID="your-google-client-id"
+GOOGLE_CLIENT_SECRET="your-google-client-secret"
+
+# GitHub OAuth (optional)
+GITHUB_CLIENT_ID="your-github-client-id"
+GITHUB_CLIENT_SECRET="your-github-client-secret"
+
+# Discord OAuth (optional)
+DISCORD_CLIENT_ID="your-discord-client-id"
+DISCORD_CLIENT_SECRET="your-discord-client-secret"
+```
+
+### Optional Variables
+
+#### Redis Rate Limiting
+
+```env
+# Upstash Redis for rate limiting (recommended for production)
+UPSTASH_REDIS_REST_URL="https://your-redis-url.upstash.io"
+UPSTASH_REDIS_REST_TOKEN="your-redis-token"
+```
+
+#### File Storage (AWS S3)
+
+```env
+# AWS S3 configuration (recommended for production)
+AWS_ACCESS_KEY_ID="your-aws-access-key-id"
+AWS_SECRET_ACCESS_KEY="your-aws-secret-access-key"
+AWS_REGION="us-east-1"
+S3_BUCKET_NAME="patchwave-uploads"
+```
+
+#### Email Service
+
+```env
+# Resend API (preferred)
+RESEND_API_KEY="your-resend-api-key"
+EMAIL_FROM="noreply@patchwave.com"
+
+# Alternative: SMTP configuration
+SMTP_HOST="smtp.gmail.com"
+SMTP_PORT="587"
+SMTP_USER="your-email@gmail.com"
+SMTP_PASS="your-app-password"
+SMTP_FROM="noreply@patchwave.com"
+```
+
+#### Audio Processing
+
+```env
+# Audio file processing limits
+MAX_AUDIO_FILE_SIZE="100MB"
+SUPPORTED_AUDIO_FORMATS="wav,mp3,flac,aiff"
+AUDIO_SAMPLE_RATE="44100"
+AUDIO_BUFFER_SIZE="512"
+```
+
+#### Real-time Collaboration
+
+```env
+# WebSocket server for real-time collaboration
+WEBSOCKET_URL="ws://localhost:1234"
+COLLABORATION_ROOM_PREFIX="patchwave"
+```
+
+#### Public Variables (Client-side)
+
+```env
+# Public URLs (exposed to client)
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
+NEXT_PUBLIC_WS_URL="ws://localhost:1234"
+```
+
+#### Analytics (Optional)
+
+```env
+# Google Analytics
+NEXT_PUBLIC_GA_ID="your-google-analytics-id"
+
+# Mixpanel
+NEXT_PUBLIC_MIXPANEL_TOKEN="your-mixpanel-token"
+```
+
+#### Monitoring (Optional)
+
+```env
+# Sentry error tracking
+SENTRY_DSN="your-sentry-dsn"
+SENTRY_ORG="your-sentry-org"
+SENTRY_PROJECT="patchwave"
+```
+
+### Environment Validation
+
+The application automatically validates environment variables on startup using Zod schemas. Validation includes:
+
+- **Type checking** - URLs must be valid, numbers must be numeric
+- **Required fields** - Critical variables must be present
+- **Format validation** - Secrets must meet minimum length requirements
+- **Conditional validation** - Related variables are validated together
+
+### Configuration Management
+
+Environment variables are managed through the centralized configuration system:
+
+```typescript
+// src/lib/config.ts
+import { config } from "@/lib/config";
+
+// Access validated configuration
+const dbUrl = config.database.url;
+const isRedisEnabled = config.redis.enabled;
+const authProviders = config.auth.providers;
+```
+
+### Development vs Production
+
+#### Development
+
+- Minimal required configuration
+- Optional services fall back to development alternatives
+- Detailed error messages and warnings
+- Local file storage instead of S3
+
+#### Production
+
+- All services should be configured
+- Warnings for missing optional services
+- Optimized error messages
+- Required Redis and S3 for full functionality
+
+### Setup Instructions
+
+#### 1. Database Setup
+
+```bash
+# Install PostgreSQL locally or use a cloud service
+# Update DATABASE_URL with your connection details
+DATABASE_URL="postgresql://username:password@localhost:5432/patchwave"
+```
+
+#### 2. OAuth Provider Setup
+
+**Google OAuth:**
+
+1. Go to [Google Cloud Console](https://console.cloud.google.com/)
+2. Create a new project or select existing
+3. Enable Google+ API
+4. Create OAuth 2.0 credentials
+5. Add authorized redirect URIs: `http://localhost:3000/api/auth/callback/google`
+
+**GitHub OAuth:**
+
+1. Go to GitHub Settings > Developer settings > OAuth Apps
+2. Create new OAuth App
+3. Set Authorization callback URL: `http://localhost:3000/api/auth/callback/github`
+
+**Discord OAuth:**
+
+1. Go to [Discord Developer Portal](https://discord.com/developers/applications)
+2. Create new application
+3. Go to OAuth2 settings
+4. Add redirect URI: `http://localhost:3000/api/auth/callback/discord`
+
+#### 3. Redis Setup (Optional)
+
+```bash
+# Sign up for Upstash Redis (free tier available)
+# Copy URL and token from Upstash console
+UPSTASH_REDIS_REST_URL="https://your-redis-url.upstash.io"
+UPSTASH_REDIS_REST_TOKEN="your-redis-token"
+```
+
+#### 4. AWS S3 Setup (Optional)
+
+```bash
+# Create AWS account and S3 bucket
+# Create IAM user with S3 permissions
+# Copy access keys
+AWS_ACCESS_KEY_ID="your-access-key-id"
+AWS_SECRET_ACCESS_KEY="your-secret-access-key"
+AWS_REGION="us-east-1"
+S3_BUCKET_NAME="patchwave-uploads"
+```
+
+### Troubleshooting
+
+#### Common Issues
+
+**Environment validation failed:**
+
+```
+❌ Environment validation failed:
+DATABASE_URL: DATABASE_URL must be a valid URL
+NEXTAUTH_SECRET: NEXTAUTH_SECRET must be at least 32 characters long
+```
+
+**Missing OAuth providers:**
+
+```
+⚠️ Configuration warnings:
+- No OAuth providers are configured
+```
+
+**Redis not configured:**
+
+```
+⚠️ Configuration warnings:
+- Redis is not configured - rate limiting will be disabled
+```
+
+#### Solutions
+
+1. **Check variable names** - Ensure exact spelling and case
+2. **Validate URLs** - Use proper URL format for database and Redis
+3. **Check secret length** - NEXTAUTH_SECRET must be at least 32 characters
+4. **Verify OAuth setup** - At least one OAuth provider is required
+5. **Review .env.local** - Ensure file exists and is properly formatted
+
+### Security Notes
+
+- Never commit `.env.local` or `.env.production` to version control
+- Use strong, unique secrets for production
+- Rotate secrets regularly
+- Use environment-specific configurations
+- Validate all environment variables before deployment
 
 ## 🎨 Component Development
 

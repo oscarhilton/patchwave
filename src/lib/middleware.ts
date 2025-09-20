@@ -1,26 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
-import { 
-  createRateLimitMiddleware, 
-  RateLimitTier, 
+import {
+  createRateLimitMiddleware,
+  RateLimitTier,
   isRateLimited,
   getRateLimitHeaders,
-  getRetryAfter
+  getRetryAfter,
 } from "./rate-limit";
 
 // Rate limiting middleware for Next.js API routes
 export const withRateLimit = (tier: RateLimitTier = RateLimitTier.PUBLIC) => {
   return (handler: (req: NextRequest) => Promise<NextResponse>) => {
     return async (req: NextRequest): Promise<NextResponse> => {
-      const identifier = req.ip || req.headers.get("x-forwarded-for") || "anonymous";
+      const identifier =
+        req.ip || req.headers.get("x-forwarded-for") || "anonymous";
       const rateLimitMiddleware = createRateLimitMiddleware(tier);
-      
+
       try {
         const result = await rateLimitMiddleware(identifier);
-        
+
         if (isRateLimited(result)) {
           const headers = getRateLimitHeaders(result);
           const retryAfter = getRetryAfter(result);
-          
+
           return new NextResponse(
             JSON.stringify({
               error: "Rate limit exceeded",
@@ -41,7 +42,7 @@ export const withRateLimit = (tier: RateLimitTier = RateLimitTier.PUBLIC) => {
         // Add rate limit headers to successful responses
         const response = await handler(req);
         const rateLimitHeaders = getRateLimitHeaders(result);
-        
+
         Object.entries(rateLimitHeaders).forEach(([key, value]) => {
           response.headers.set(key, value);
         });
@@ -63,14 +64,14 @@ export const withIPRateLimit = (tier: RateLimitTier = RateLimitTier.PUBLIC) => {
       const ip = req.ip || req.headers.get("x-forwarded-for") || "unknown";
       const identifier = `ip:${ip}`;
       const rateLimitMiddleware = createRateLimitMiddleware(tier);
-      
+
       try {
         const result = await rateLimitMiddleware(identifier);
-        
+
         if (isRateLimited(result)) {
           const headers = getRateLimitHeaders(result);
           const retryAfter = getRetryAfter(result);
-          
+
           return new NextResponse(
             JSON.stringify({
               error: "Rate limit exceeded",
@@ -90,7 +91,7 @@ export const withIPRateLimit = (tier: RateLimitTier = RateLimitTier.PUBLIC) => {
 
         const response = await handler(req);
         const rateLimitHeaders = getRateLimitHeaders(result);
-        
+
         Object.entries(rateLimitHeaders).forEach(([key, value]) => {
           response.headers.set(key, value);
         });
@@ -105,19 +106,23 @@ export const withIPRateLimit = (tier: RateLimitTier = RateLimitTier.PUBLIC) => {
 };
 
 // User-based rate limiting (requires authentication)
-export const withUserRateLimit = (tier: RateLimitTier = RateLimitTier.AUTHENTICATED) => {
-  return (handler: (req: NextRequest, userId: string) => Promise<NextResponse>) => {
+export const withUserRateLimit = (
+  tier: RateLimitTier = RateLimitTier.AUTHENTICATED
+) => {
+  return (
+    handler: (req: NextRequest, userId: string) => Promise<NextResponse>
+  ) => {
     return async (req: NextRequest, userId: string): Promise<NextResponse> => {
       const identifier = `user:${userId}`;
       const rateLimitMiddleware = createRateLimitMiddleware(tier);
-      
+
       try {
         const result = await rateLimitMiddleware(identifier);
-        
+
         if (isRateLimited(result)) {
           const headers = getRateLimitHeaders(result);
           const retryAfter = getRetryAfter(result);
-          
+
           return new NextResponse(
             JSON.stringify({
               error: "Rate limit exceeded",
@@ -137,7 +142,7 @@ export const withUserRateLimit = (tier: RateLimitTier = RateLimitTier.AUTHENTICA
 
         const response = await handler(req, userId);
         const rateLimitHeaders = getRateLimitHeaders(result);
-        
+
         Object.entries(rateLimitHeaders).forEach(([key, value]) => {
           response.headers.set(key, value);
         });
@@ -155,38 +160,44 @@ export const withUserRateLimit = (tier: RateLimitTier = RateLimitTier.AUTHENTICA
 export const endpointRateLimits = {
   // Public endpoints
   public: RateLimitTier.PUBLIC,
-  
+
   // Authentication endpoints
   login: RateLimitTier.PASSWORD_RESET,
   register: RateLimitTier.PASSWORD_RESET,
   passwordReset: RateLimitTier.PASSWORD_RESET,
-  
+
   // File operations
   upload: RateLimitTier.FILE_UPLOAD,
   download: RateLimitTier.AUTHENTICATED,
-  
+
   // API endpoints
   api: RateLimitTier.AUTHENTICATED,
   admin: RateLimitTier.ADMIN,
 } as const;
 
 // Helper to get rate limit tier for endpoint
-export const getRateLimitTierForEndpoint = (endpoint: string): RateLimitTier => {
-  if (endpoint.includes("/auth/") || endpoint.includes("/login") || endpoint.includes("/register")) {
+export const getRateLimitTierForEndpoint = (
+  endpoint: string
+): RateLimitTier => {
+  if (
+    endpoint.includes("/auth/") ||
+    endpoint.includes("/login") ||
+    endpoint.includes("/register")
+  ) {
     return RateLimitTier.PASSWORD_RESET;
   }
-  
+
   if (endpoint.includes("/upload") || endpoint.includes("/file")) {
     return RateLimitTier.FILE_UPLOAD;
   }
-  
+
   if (endpoint.includes("/admin")) {
     return RateLimitTier.ADMIN;
   }
-  
+
   if (endpoint.includes("/api/")) {
     return RateLimitTier.AUTHENTICATED;
   }
-  
+
   return RateLimitTier.PUBLIC;
 };

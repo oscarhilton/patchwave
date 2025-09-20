@@ -1,4 +1,11 @@
-import { env, isDevelopment, isProduction, isRedisConfigured, isAwsConfigured, isEmailConfigured } from "./env";
+import {
+  env,
+  isDevelopment,
+  isProduction,
+  isRedisConfigured,
+  isAwsConfigured,
+  isEmailConfigured,
+} from "./env";
 
 /**
  * Application configuration
@@ -174,6 +181,9 @@ function parseFileSize(sizeStr: string): number {
   }
 
   const [, size, unit] = match;
+  if (!unit) {
+    throw new Error(`Invalid file size format: ${sizeStr}`);
+  }
   const multiplier = units[unit.toUpperCase() as keyof typeof units];
   return Math.floor(parseFloat(size) * multiplier);
 }
@@ -206,7 +216,7 @@ export function validateConfig(): {
   // Check OAuth providers
   const oauthProviders = Object.values(config.auth.providers);
   const enabledProviders = oauthProviders.filter(p => p.enabled);
-  
+
   if (enabledProviders.length === 0) {
     warnings.push("No OAuth providers are configured");
   }
@@ -250,7 +260,9 @@ export function getConfigSummary(): Record<string, any> {
     },
     auth: {
       providers: Object.keys(config.auth.providers).filter(
-        key => config.auth.providers[key as keyof typeof config.auth.providers].enabled
+        key =>
+          config.auth.providers[key as keyof typeof config.auth.providers]
+            .enabled
       ),
     },
     features: {
@@ -258,7 +270,8 @@ export function getConfigSummary(): Record<string, any> {
       aws: config.storage.aws.enabled,
       email: config.email.enabled,
       collaboration: config.collaboration.enabled,
-      analytics: config.analytics.google.enabled || config.analytics.mixpanel.enabled,
+      analytics:
+        config.analytics.google.enabled || config.analytics.mixpanel.enabled,
       monitoring: config.monitoring.sentry.enabled,
     },
   };

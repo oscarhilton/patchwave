@@ -1,6 +1,5 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
-import { config } from "./config";
 
 // Rate limiting configuration
 export interface RateLimitConfig {
@@ -14,7 +13,11 @@ export interface RateLimitConfig {
 const memoryRateLimit = new Map<string, { count: number; resetTime: number }>();
 
 export const devRateLimit = {
-  limit: async (identifier: string, max: number = 10, windowMs: number = 10 * 1000): Promise<RateLimitConfig> => {
+  limit: async (
+    identifier: string,
+    max: number = 10,
+    windowMs: number = 10 * 1000
+  ): Promise<RateLimitConfig> => {
     const now = Date.now();
     const key = identifier;
     const current = memoryRateLimit.get(key);
@@ -57,6 +60,8 @@ let passwordResetRateLimit: Ratelimit | null = null;
 
 // Initialize Redis connection for production
 const initializeRedis = () => {
+  // Import config dynamically to avoid circular dependency
+  const { config } = require("./config");
   if (config.redis.enabled && !redis) {
     try {
       redis = new Redis({
@@ -113,6 +118,9 @@ export enum RateLimitTier {
 
 // Get rate limiter based on environment and tier
 export const getRateLimiter = (tier: RateLimitTier = RateLimitTier.PUBLIC) => {
+  // Import config dynamically to avoid circular dependency
+  const { config } = require("./config");
+
   // Initialize Redis if configured
   if (config.redis.enabled) {
     initializeRedis();
@@ -130,7 +138,8 @@ export const getRateLimiter = (tier: RateLimitTier = RateLimitTier.PUBLIC) => {
 
     const config = configs[tier];
     return {
-      limit: (identifier: string) => devRateLimit.limit(identifier, config.max, config.windowMs),
+      limit: (identifier: string) =>
+        devRateLimit.limit(identifier, config.max, config.windowMs),
     };
   }
 
@@ -156,7 +165,9 @@ export const rateLimit = getRateLimiter(RateLimitTier.PUBLIC);
 export const strictRateLimit = getRateLimiter(RateLimitTier.AUTHENTICATED);
 
 // Rate limiting middleware factory
-export const createRateLimitMiddleware = (tier: RateLimitTier = RateLimitTier.PUBLIC) => {
+export const createRateLimitMiddleware = (
+  tier: RateLimitTier = RateLimitTier.PUBLIC
+) => {
   return async (identifier: string): Promise<RateLimitConfig> => {
     const limiter = getRateLimiter(tier);
     return await limiter.limit(identifier);
@@ -164,7 +175,8 @@ export const createRateLimitMiddleware = (tier: RateLimitTier = RateLimitTier.PU
 };
 
 // Rate limiting utilities
-export const isRateLimited = (result: RateLimitConfig): boolean => !result.success;
+export const isRateLimited = (result: RateLimitConfig): boolean =>
+  !result.success;
 
 export const getRateLimitHeaders = (result: RateLimitConfig) => ({
   "X-RateLimit-Limit": result.limit.toString(),

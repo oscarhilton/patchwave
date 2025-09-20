@@ -7,30 +7,37 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
 import { config } from "./config";
+import { authUtils } from "./auth-email";
 import type { User } from "../../generated/prisma";
 
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma),
   providers: [
     // Only add providers that are configured
-    ...(config.auth.providers.google.enabled ? [
-      GoogleProvider({
-        clientId: config.auth.providers.google.clientId,
-        clientSecret: config.auth.providers.google.clientSecret,
-      })
-    ] : []),
-    ...(config.auth.providers.github.enabled ? [
-      GitHubProvider({
-        clientId: config.auth.providers.github.clientId,
-        clientSecret: config.auth.providers.github.clientSecret,
-      })
-    ] : []),
-    ...(config.auth.providers.discord.enabled ? [
-      DiscordProvider({
-        clientId: config.auth.providers.discord.clientId,
-        clientSecret: config.auth.providers.discord.clientSecret,
-      })
-    ] : []),
+    ...(config.auth.providers.google.enabled
+      ? [
+          GoogleProvider({
+            clientId: config.auth.providers.google.clientId,
+            clientSecret: config.auth.providers.google.clientSecret,
+          }),
+        ]
+      : []),
+    ...(config.auth.providers.github.enabled
+      ? [
+          GitHubProvider({
+            clientId: config.auth.providers.github.clientId,
+            clientSecret: config.auth.providers.github.clientSecret,
+          }),
+        ]
+      : []),
+    ...(config.auth.providers.discord.enabled
+      ? [
+          DiscordProvider({
+            clientId: config.auth.providers.discord.clientId,
+            clientSecret: config.auth.providers.discord.clientSecret,
+          }),
+        ]
+      : []),
     CredentialsProvider({
       name: "credentials",
       credentials: {
@@ -42,29 +49,48 @@ export const authOptions: NextAuthOptions = {
           return null;
         }
 
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email },
-        });
+        try {
+          const user = await prisma.user.findUnique({
+            where: { email: credentials.email },
+          });
 
-        if (!user || !user.password) {
+          if (!user || !user.password) {
+            // Record failed login attempt
+            await authUtils.recordFailedLogin(credentials.email);
+            return null;
+          }
+
+          // Check if account is locked
+          const isLocked = await authUtils.isAccountLocked(user.id);
+          if (isLocked) {
+            await authUtils.recordFailedLogin(credentials.email);
+            return null;
+          }
+
+          const isPasswordValid = await bcrypt.compare(
+            credentials.password,
+            user.password
+          );
+
+          if (!isPasswordValid) {
+            // Record failed login attempt
+            await authUtils.recordFailedLogin(credentials.email);
+            return null;
+          }
+
+          // Record successful login
+          await authUtils.recordSuccessfulLogin(user.id);
+
+          return {
+            id: user.id,
+            email: user.email,
+            name: user.displayName,
+            image: user.avatarUrl,
+          };
+        } catch (error) {
+          console.error("Error in credentials authorization:", error);
           return null;
         }
-
-        const isPasswordValid = await bcrypt.compare(
-          credentials.password,
-          user.password
-        );
-
-        if (!isPasswordValid) {
-          return null;
-        }
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.displayName,
-          image: user.avatarUrl,
-        };
       },
     }),
   ],

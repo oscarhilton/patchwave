@@ -3,14 +3,14 @@ import { z } from "zod";
 import { createTRPCNext } from "@trpc/next";
 import { httpBatchLink } from "@trpc/client";
 import superjson from "superjson";
-import { 
-  rateLimit, 
-  strictRateLimit, 
-  RateLimitTier, 
+import {
+  rateLimit,
+  strictRateLimit,
+  RateLimitTier,
   createRateLimitMiddleware,
   isRateLimited,
   getRateLimitHeaders,
-  getRetryAfter
+  getRetryAfter,
 } from "./rate-limit";
 import { handleError, logError } from "./error-handler";
 
@@ -19,6 +19,7 @@ export interface Context {
   user?: {
     id: string;
     email: string;
+    role: string;
   };
 }
 
@@ -55,7 +56,9 @@ export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
 });
 
 // Rate limiting middleware factory
-export const createRateLimitProcedure = (tier: RateLimitTier = RateLimitTier.PUBLIC) => {
+export const createRateLimitProcedure = (
+  tier: RateLimitTier = RateLimitTier.PUBLIC
+) => {
   return t.procedure.use(async ({ ctx, next }) => {
     const identifier = ctx.user?.id || "anonymous";
     const rateLimitMiddleware = createRateLimitMiddleware(tier);
@@ -77,14 +80,26 @@ export const createRateLimitProcedure = (tier: RateLimitTier = RateLimitTier.PUB
 };
 
 // Rate limiting middleware for different tiers
-export const rateLimitProcedure = createRateLimitProcedure(RateLimitTier.PUBLIC);
-export const authenticatedRateLimitProcedure = createRateLimitProcedure(RateLimitTier.AUTHENTICATED);
-export const adminRateLimitProcedure = createRateLimitProcedure(RateLimitTier.ADMIN);
-export const fileUploadRateLimitProcedure = createRateLimitProcedure(RateLimitTier.FILE_UPLOAD);
-export const passwordResetRateLimitProcedure = createRateLimitProcedure(RateLimitTier.PASSWORD_RESET);
+export const rateLimitProcedure = createRateLimitProcedure(
+  RateLimitTier.PUBLIC
+);
+export const authenticatedRateLimitProcedure = createRateLimitProcedure(
+  RateLimitTier.AUTHENTICATED
+);
+export const adminRateLimitProcedure = createRateLimitProcedure(
+  RateLimitTier.ADMIN
+);
+export const fileUploadRateLimitProcedure = createRateLimitProcedure(
+  RateLimitTier.FILE_UPLOAD
+);
+export const passwordResetRateLimitProcedure = createRateLimitProcedure(
+  RateLimitTier.PASSWORD_RESET
+);
 
 // Legacy rate limiting middleware for backward compatibility
-export const strictRateLimitProcedure = createRateLimitProcedure(RateLimitTier.AUTHENTICATED);
+export const strictRateLimitProcedure = createRateLimitProcedure(
+  RateLimitTier.AUTHENTICATED
+);
 
 // Error handling middleware
 export const errorHandlingProcedure = t.procedure.use(async ({ ctx, next }) => {

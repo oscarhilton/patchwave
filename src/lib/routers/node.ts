@@ -30,9 +30,9 @@ export const nodeRouter = router({
         }
 
         // Check if user has access to the graph
-        const hasAccess = 
-          graph.userId === ctx.user!.id || 
-          graph.isPublic || 
+        const hasAccess =
+          graph.ownerId === ctx.user!.id ||
+          graph.isPublic ||
           graph.collaborators.some(collab => collab.userId === ctx.user!.id) ||
           ctx.user!.role === "admin";
 
@@ -48,8 +48,8 @@ export const nodeRouter = router({
           data: {
             graphId: input.graphId,
             type: input.type,
-            position: JSON.stringify(input.position),
-            data: JSON.stringify(input.data),
+            position: input.position,
+            data: input.data,
             label: input.data.label || `${input.type} node`,
           },
         });
@@ -58,8 +58,8 @@ export const nodeRouter = router({
           id: node.id,
           graphId: node.graphId,
           type: node.type,
-          data: JSON.parse(node.data || "{}"),
-          position: JSON.parse(node.position),
+          data: node.data,
+          position: node.position,
           label: node.label,
           createdAt: node.createdAt,
           updatedAt: node.updatedAt,
@@ -97,10 +97,12 @@ export const nodeRouter = router({
       }
 
       // Check if user has access to the node's graph
-      const hasAccess = 
-        node.graph.userId === ctx.user!.id || 
-        node.graph.isPublic || 
-        node.graph.collaborators.some(collab => collab.userId === ctx.user!.id) ||
+      const hasAccess =
+        node.graph.ownerId === ctx.user!.id ||
+        node.graph.isPublic ||
+        node.graph.collaborators.some(
+          collab => collab.userId === ctx.user!.id
+        ) ||
         ctx.user!.role === "admin";
 
       if (!hasAccess) {
@@ -114,8 +116,8 @@ export const nodeRouter = router({
         id: node.id,
         graphId: node.graphId,
         type: node.type,
-        data: JSON.parse(node.data || "{}"),
-        position: JSON.parse(node.position),
+        data: node.data,
+        position: node.position,
         label: node.label,
         createdAt: node.createdAt,
         updatedAt: node.updatedAt,
@@ -155,11 +157,12 @@ export const nodeRouter = router({
         }
 
         // Check if user has access to the node's graph
-        const hasAccess = 
-          node.graph.userId === ctx.user!.id || 
-          node.graph.collaborators.some(collab => 
-            collab.userId === ctx.user!.id && 
-            (collab.role === "editor" || collab.role === "admin")
+        const hasAccess =
+          node.graph.ownerId === ctx.user!.id ||
+          node.graph.collaborators.some(
+            collab =>
+              collab.userId === ctx.user!.id &&
+              (collab.role === "editor" || collab.role === "admin")
           ) ||
           ctx.user!.role === "admin";
 
@@ -175,8 +178,8 @@ export const nodeRouter = router({
           where: { id: input.id },
           data: {
             ...(input.type && { type: input.type }),
-            ...(input.data && { data: JSON.stringify(input.data) }),
-            ...(input.position && { position: JSON.stringify(input.position) }),
+            ...(input.data && { data: input.data }),
+            ...(input.position && { position: input.position }),
             ...(input.data?.label && { label: input.data.label }),
           },
         });
@@ -185,8 +188,8 @@ export const nodeRouter = router({
           id: updatedNode.id,
           graphId: updatedNode.graphId,
           type: updatedNode.type,
-          data: JSON.parse(updatedNode.data || "{}"),
-          position: JSON.parse(updatedNode.position),
+          data: updatedNode.data,
+          position: updatedNode.position,
           label: updatedNode.label,
           createdAt: updatedNode.createdAt,
           updatedAt: updatedNode.updatedAt,
@@ -226,11 +229,12 @@ export const nodeRouter = router({
         }
 
         // Check if user has access to the node's graph
-        const hasAccess = 
-          node.graph.userId === ctx.user!.id || 
-          node.graph.collaborators.some(collab => 
-            collab.userId === ctx.user!.id && 
-            (collab.role === "editor" || collab.role === "admin")
+        const hasAccess =
+          node.graph.ownerId === ctx.user!.id ||
+          node.graph.collaborators.some(
+            collab =>
+              collab.userId === ctx.user!.id &&
+              (collab.role === "editor" || collab.role === "admin")
           ) ||
           ctx.user!.role === "admin";
 
@@ -282,9 +286,9 @@ export const nodeRouter = router({
         }
 
         // Check if user has access to the graph
-        const hasAccess = 
-          graph.userId === ctx.user!.id || 
-          graph.isPublic || 
+        const hasAccess =
+          graph.ownerId === ctx.user!.id ||
+          graph.isPublic ||
           graph.collaborators.some(collab => collab.userId === ctx.user!.id) ||
           ctx.user!.role === "admin";
 
@@ -315,8 +319,8 @@ export const nodeRouter = router({
             id: node.id,
             graphId: node.graphId,
             type: node.type,
-            data: JSON.parse(node.data || "{}"),
-            position: JSON.parse(node.position),
+            data: node.data,
+            position: node.position,
             label: node.label,
             createdAt: node.createdAt,
             updatedAt: node.updatedAt,

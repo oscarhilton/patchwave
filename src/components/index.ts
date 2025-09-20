@@ -6,3 +6,5 @@ export * from "./layout";
 export * from "./providers/trpc-provider";
 export * from "./providers/session-provider";
 export * from "./AudioVisualization";
+export * from "./CollaborationToolbar";
+export * from "./UserPresence";

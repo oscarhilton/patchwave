@@ -112,26 +112,89 @@ The project uses a comprehensive design system built on:
 
 ### Environment Variables
 
-Create a `.env.local` file in the root directory:
+Create a `.env.local` file in the root directory by copying the example:
+
+```bash
+cp env.example .env.local
+```
+
+#### Required Variables
+
+**Database (Required)**
 
 ```env
-# Database
 DATABASE_URL="postgresql://username:password@localhost:5432/patchwave"
+DIRECT_URL="postgresql://username:password@localhost:5432/patchwave"
+```
 
-# Authentication
-NEXTAUTH_SECRET="your-secret-key"
+**Authentication (Required)**
+
+```env
+NEXTAUTH_SECRET="your-secret-key-must-be-at-least-32-characters-long"
 NEXTAUTH_URL="http://localhost:3000"
 
-# File Storage
-AWS_ACCESS_KEY_ID="your-access-key"
-AWS_SECRET_ACCESS_KEY="your-secret-key"
+# OAuth Providers (At least one required)
+GOOGLE_CLIENT_ID="your-google-client-id"
+GOOGLE_CLIENT_SECRET="your-google-client-secret"
+GITHUB_CLIENT_ID="your-github-client-id"
+GITHUB_CLIENT_SECRET="your-github-client-secret"
+DISCORD_CLIENT_ID="your-discord-client-id"
+DISCORD_CLIENT_SECRET="your-discord-client-secret"
+```
+
+#### Optional Variables
+
+**Redis Rate Limiting (Recommended for production)**
+
+```env
+UPSTASH_REDIS_REST_URL="https://your-redis-url.upstash.io"
+UPSTASH_REDIS_REST_TOKEN="your-redis-token"
+```
+
+**File Storage (Recommended for production)**
+
+```env
+AWS_ACCESS_KEY_ID="your-aws-access-key-id"
+AWS_SECRET_ACCESS_KEY="your-aws-secret-access-key"
 AWS_REGION="us-east-1"
 S3_BUCKET_NAME="patchwave-uploads"
+```
 
-# Audio Processing
+**Email Service (Optional)**
+
+```env
+RESEND_API_KEY="your-resend-api-key"
+EMAIL_FROM="noreply@patchwave.com"
+```
+
+**Audio Processing (Optional)**
+
+```env
 MAX_AUDIO_FILE_SIZE="100MB"
 SUPPORTED_AUDIO_FORMATS="wav,mp3,flac,aiff"
+AUDIO_SAMPLE_RATE="44100"
+AUDIO_BUFFER_SIZE="512"
 ```
+
+**Real-time Collaboration (Optional)**
+
+```env
+WEBSOCKET_URL="ws://localhost:1234"
+COLLABORATION_ROOM_PREFIX="patchwave"
+```
+
+**Public Variables (Client-side)**
+
+```env
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
+NEXT_PUBLIC_WS_URL="ws://localhost:1234"
+```
+
+#### Environment Validation
+
+The application automatically validates all environment variables on startup. If any required variables are missing or invalid, the application will fail to start with clear error messages.
+
+For a complete list of all available environment variables, see the [Environment Configuration](./DEVELOPMENT.md#environment-configuration) section in the development guide.
 
 ### TypeScript Configuration
 
