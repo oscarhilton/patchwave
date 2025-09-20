@@ -42,6 +42,13 @@ export class AudioVisualizer {
         throw new Error("Failed to get canvas context");
       }
 
+      // Ensure AudioContext is available
+      try {
+        this.contextManager.getContext();
+      } catch (error) {
+        throw new Error("AudioContext not initialized");
+      }
+
       // Create analyser node
       const audioContext = this.contextManager.getContext();
       this.analyser = audioContext.createAnalyser();

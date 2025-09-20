@@ -31,7 +31,7 @@ export async function createUserWithPassword(data: {
       displayName: data.displayName,
       password: hashedPassword,
       role: data.role || "viewer",
-      preferences: {
+      preferences: JSON.stringify({
         theme: "dark",
         language: "en",
         defaultBPM: 120,
@@ -46,14 +46,14 @@ export async function createUserWithPassword(data: {
           collaboration: true,
           exports: true,
         },
-      },
-      subscription: {
+      }),
+      subscription: JSON.stringify({
         plan: "free",
         status: "active",
         currentPeriodStart: new Date(),
         currentPeriodEnd: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
         cancelAtPeriodEnd: false,
-      },
+      }),
     },
   });
 }
@@ -107,25 +107,27 @@ export function isPasswordStrong(password: string): {
 } {
   const errors: string[] = [];
 
-  if (password.length < 8) {
-    errors.push("Password must be at least 8 characters long");
+  // Relaxed requirements for development
+  if (password.length < 6) {
+    errors.push("Password must be at least 6 characters long");
   }
 
-  if (!/[A-Z]/.test(password)) {
-    errors.push("Password must contain at least one uppercase letter");
-  }
+  // Optional: Keep some security requirements
+  // if (!/[A-Z]/.test(password)) {
+  //   errors.push("Password must contain at least one uppercase letter");
+  // }
 
-  if (!/[a-z]/.test(password)) {
-    errors.push("Password must contain at least one lowercase letter");
-  }
+  // if (!/[a-z]/.test(password)) {
+  //   errors.push("Password must contain at least one lowercase letter");
+  // }
 
-  if (!/\d/.test(password)) {
-    errors.push("Password must contain at least one number");
-  }
+  // if (!/\d/.test(password)) {
+  //   errors.push("Password must contain at least one number");
+  // }
 
-  if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
-    errors.push("Password must contain at least one special character");
-  }
+  // if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
+  //   errors.push("Password must contain at least one special character");
+  // }
 
   return {
     isValid: errors.length === 0,

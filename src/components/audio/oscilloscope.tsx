@@ -49,218 +49,236 @@ export function Oscilloscope({
   // Get color based on color scheme
   const getColor = useCallback((scheme: string): string => {
     switch (scheme) {
-      case "blue": return "#3b82f6";
-      case "red": return "#ef4444";
-      case "white": return "#ffffff";
-      default: return "#10b981"; // green
+      case "blue":
+        return "#3b82f6";
+      case "red":
+        return "#ef4444";
+      case "white":
+        return "#ffffff";
+      default:
+        return "#10b981"; // green
     }
   }, []);
 
   // Convert time to x position
-  const timeToX = useCallback((time: number, canvasWidth: number): number => {
-    const divisions = 10; // 10 divisions across
-    const pixelsPerDivision = canvasWidth / divisions;
-    const timePerPixel = (timeScale * divisions) / canvasWidth;
-    return time / timePerPixel;
-  }, [timeScale]);
+  const timeToX = useCallback(
+    (time: number, canvasWidth: number): number => {
+      const divisions = 10; // 10 divisions across
+      const pixelsPerDivision = canvasWidth / divisions;
+      const timePerPixel = (timeScale * divisions) / canvasWidth;
+      return time / timePerPixel;
+    },
+    [timeScale]
+  );
 
   // Convert voltage to y position
-  const voltageToY = useCallback((voltage: number, canvasHeight: number): number => {
-    const divisions = 8; // 8 divisions vertically
-    const pixelsPerDivision = canvasHeight / divisions;
-    const centerY = canvasHeight / 2;
-    const voltagePerPixel = voltageScale / pixelsPerDivision;
-    return centerY - (voltage / voltagePerPixel);
-  }, [voltageScale]);
+  const voltageToY = useCallback(
+    (voltage: number, canvasHeight: number): number => {
+      const divisions = 8; // 8 divisions vertically
+      const pixelsPerDivision = canvasHeight / divisions;
+      const centerY = canvasHeight / 2;
+      const voltagePerPixel = voltageScale / pixelsPerDivision;
+      return centerY - voltage / voltagePerPixel;
+    },
+    [voltageScale]
+  );
 
   // Detect trigger point
-  const detectTrigger = useCallback((data: number[]): number | null => {
-    if (triggerMode === "auto" || !triggered) {
-      // Find the first point that crosses the trigger level
-      for (let i = 1; i < data.length; i++) {
-        const current = data[i] / 255; // Normalize to 0-1
-        const previous = data[i - 1] / 255;
-        
-        if (previous < triggerLevel && current >= triggerLevel) {
-          if (triggerMode === "single" && triggered) {
-            return null; // Already triggered in single mode
+  const detectTrigger = useCallback(
+    (data: number[]): number | null => {
+      if (triggerMode === "auto" || !triggered) {
+        // Find the first point that crosses the trigger level
+        for (let i = 1; i < data.length; i++) {
+          const current = data[i] / 255; // Normalize to 0-1
+          const previous = data[i - 1] / 255;
+
+          if (previous < triggerLevel && current >= triggerLevel) {
+            if (triggerMode === "single" && triggered) {
+              return null; // Already triggered in single mode
+            }
+            setTriggered(true);
+            onTrigger?.(Date.now());
+            return i;
           }
-          setTriggered(true);
-          onTrigger?.(Date.now());
-          return i;
         }
       }
-    }
-    return null;
-  }, [triggerLevel, triggerMode, triggered, onTrigger]);
+      return null;
+    },
+    [triggerLevel, triggerMode, triggered, onTrigger]
+  );
 
   // Draw the oscilloscope
-  const drawOscilloscope = useCallback((
-    ctx: CanvasRenderingContext2D,
-    canvasWidth: number,
-    canvasHeight: number
-  ) => {
-    // Clear canvas
-    ctx.clearRect(0, 0, canvasWidth, canvasHeight);
-    
-    // Set background
-    ctx.fillStyle = "#000000";
-    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-    
-    const color = getColor(colorScheme);
-    
-    // Draw grid
-    if (showGrid) {
-      ctx.strokeStyle = "#333333";
-      ctx.lineWidth = 1;
-      
-      // Vertical grid lines (time)
-      const divisions = 10;
-      for (let i = 0; i <= divisions; i++) {
-        const x = (i / divisions) * canvasWidth;
+  const drawOscilloscope = useCallback(
+    (
+      ctx: CanvasRenderingContext2D,
+      canvasWidth: number,
+      canvasHeight: number
+    ) => {
+      // Clear canvas
+      ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+      // Set background
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+      const color = getColor(colorScheme);
+
+      // Draw grid
+      if (showGrid) {
+        ctx.strokeStyle = "#333333";
+        ctx.lineWidth = 1;
+
+        // Vertical grid lines (time)
+        const divisions = 10;
+        for (let i = 0; i <= divisions; i++) {
+          const x = (i / divisions) * canvasWidth;
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, canvasHeight);
+          ctx.stroke();
+        }
+
+        // Horizontal grid lines (voltage)
+        const voltageDivisions = 8;
+        for (let i = 0; i <= voltageDivisions; i++) {
+          const y = (i / voltageDivisions) * canvasHeight;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(canvasWidth, y);
+          ctx.stroke();
+        }
+
+        // Center lines (thicker)
+        ctx.strokeStyle = "#555555";
+        ctx.lineWidth = 2;
+
+        // Vertical center line
         ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, canvasHeight);
+        ctx.moveTo(canvasWidth / 2, 0);
+        ctx.lineTo(canvasWidth / 2, canvasHeight);
+        ctx.stroke();
+
+        // Horizontal center line
+        ctx.beginPath();
+        ctx.moveTo(0, canvasHeight / 2);
+        ctx.lineTo(canvasWidth, canvasHeight / 2);
         ctx.stroke();
       }
-      
-      // Horizontal grid lines (voltage)
-      const voltageDivisions = 8;
-      for (let i = 0; i <= voltageDivisions; i++) {
-        const y = (i / voltageDivisions) * canvasHeight;
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(canvasWidth, y);
-        ctx.stroke();
-      }
-      
-      // Center lines (thicker)
-      ctx.strokeStyle = "#555555";
-      ctx.lineWidth = 2;
-      
-      // Vertical center line
-      ctx.beginPath();
-      ctx.moveTo(canvasWidth / 2, 0);
-      ctx.lineTo(canvasWidth / 2, canvasHeight);
-      ctx.stroke();
-      
-      // Horizontal center line
-      ctx.beginPath();
-      ctx.moveTo(0, canvasHeight / 2);
-      ctx.lineTo(canvasWidth, canvasHeight / 2);
-      ctx.stroke();
-    }
-    
-    // Draw trigger level line
-    if (showTrigger) {
-      const triggerY = voltageToY(triggerLevel * voltageScale * 4, canvasHeight);
-      ctx.strokeStyle = "#ff6b6b";
-      ctx.lineWidth = 1;
-      ctx.setLineDash([5, 5]);
-      ctx.beginPath();
-      ctx.moveTo(0, triggerY);
-      ctx.lineTo(canvasWidth, triggerY);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      
-      // Trigger level label
-      if (showLabels) {
-        ctx.fillStyle = "#ff6b6b";
-        ctx.font = "10px monospace";
-        ctx.textAlign = "right";
-        ctx.fillText(
-          `T: ${(triggerLevel * voltageScale * 4).toFixed(2)}V`,
-          canvasWidth - 5,
-          triggerY - 5
+
+      // Draw trigger level line
+      if (showTrigger) {
+        const triggerY = voltageToY(
+          triggerLevel * voltageScale * 4,
+          canvasHeight
         );
-      }
-    }
-    
-    // Draw waveform
-    if (displayData.length > 0) {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      
-      const startIndex = triggerPoint || 0;
-      const samplesToShow = Math.min(
-        Math.floor((timeScale * 10 * sampleRate) / 1000), // Show 10 divisions worth
-        displayData.length - startIndex
-      );
-      
-      for (let i = 0; i < samplesToShow; i++) {
-        const dataIndex = startIndex + i;
-        if (dataIndex >= displayData.length) break;
-        
-        const time = (i / sampleRate) * 1000; // Convert to milliseconds
-        const x = timeToX(time, canvasWidth);
-        const voltage = (displayData[dataIndex] / 255) * voltageScale * 4; // Convert to voltage
-        const y = voltageToY(voltage, canvasHeight);
-        
-        if (i === 0) {
-          ctx.moveTo(x, y);
-        } else {
-          ctx.lineTo(x, y);
+        ctx.strokeStyle = "#ff6b6b";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(0, triggerY);
+        ctx.lineTo(canvasWidth, triggerY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Trigger level label
+        if (showLabels) {
+          ctx.fillStyle = "#ff6b6b";
+          ctx.font = "10px monospace";
+          ctx.textAlign = "right";
+          ctx.fillText(
+            `T: ${(triggerLevel * voltageScale * 4).toFixed(2)}V`,
+            canvasWidth - 5,
+            triggerY - 5
+          );
         }
       }
-      
-      ctx.stroke();
-      
-      // Draw trigger point marker
-      if (triggerPoint !== null && showTrigger) {
-        const time = 0; // Trigger point is at time 0
-        const x = timeToX(time, canvasWidth);
-        const voltage = (displayData[triggerPoint] / 255) * voltageScale * 4;
-        const y = voltageToY(voltage, canvasHeight);
-        
-        ctx.fillStyle = "#ff6b6b";
+
+      // Draw waveform
+      if (displayData.length > 0) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(x, y, 4, 0, 2 * Math.PI);
-        ctx.fill();
+
+        const startIndex = triggerPoint || 0;
+        const samplesToShow = Math.min(
+          Math.floor((timeScale * 10 * sampleRate) / 1000), // Show 10 divisions worth
+          displayData.length - startIndex
+        );
+
+        for (let i = 0; i < samplesToShow; i++) {
+          const dataIndex = startIndex + i;
+          if (dataIndex >= displayData.length) break;
+
+          const time = (i / sampleRate) * 1000; // Convert to milliseconds
+          const x = timeToX(time, canvasWidth);
+          const voltage = (displayData[dataIndex] / 255) * voltageScale * 4; // Convert to voltage
+          const y = voltageToY(voltage, canvasHeight);
+
+          if (i === 0) {
+            ctx.moveTo(x, y);
+          } else {
+            ctx.lineTo(x, y);
+          }
+        }
+
+        ctx.stroke();
+
+        // Draw trigger point marker
+        if (triggerPoint !== null && showTrigger) {
+          const time = 0; // Trigger point is at time 0
+          const x = timeToX(time, canvasWidth);
+          const voltage = (displayData[triggerPoint] / 255) * voltageScale * 4;
+          const y = voltageToY(voltage, canvasHeight);
+
+          ctx.fillStyle = "#ff6b6b";
+          ctx.beginPath();
+          ctx.arc(x, y, 4, 0, 2 * Math.PI);
+          ctx.fill();
+        }
       }
-    }
-    
-    // Draw labels
-    if (showLabels) {
-      ctx.fillStyle = color;
-      ctx.font = "10px monospace";
-      ctx.textAlign = "left";
-      
-      // Time scale label
-      ctx.fillText(
-        `${timeScale * 1000}ms/div`,
-        5,
-        canvasHeight - 5
-      );
-      
-      // Voltage scale label
-      ctx.fillText(
-        `${voltageScale}V/div`,
-        5,
-        15
-      );
-      
-      // Sample rate label
-      ctx.textAlign = "right";
-      ctx.fillText(
-        `${sampleRate} Hz`,
-        canvasWidth - 5,
-        15
-      );
-      
-      // Trigger mode label
-      ctx.textAlign = "right";
-      ctx.fillText(
-        `Trigger: ${triggerMode}`,
-        canvasWidth - 5,
-        canvasHeight - 5
-      );
-    }
-  }, [
-    getColor, colorScheme, showGrid, showLabels, showTrigger,
-    timeToX, voltageToY, displayData, triggerPoint,
-    timeScale, voltageScale, triggerLevel, triggerMode, sampleRate
-  ]);
+
+      // Draw labels
+      if (showLabels) {
+        ctx.fillStyle = color;
+        ctx.font = "10px monospace";
+        ctx.textAlign = "left";
+
+        // Time scale label
+        ctx.fillText(`${timeScale * 1000}ms/div`, 5, canvasHeight - 5);
+
+        // Voltage scale label
+        ctx.fillText(`${voltageScale}V/div`, 5, 15);
+
+        // Sample rate label
+        ctx.textAlign = "right";
+        ctx.fillText(`${sampleRate} Hz`, canvasWidth - 5, 15);
+
+        // Trigger mode label
+        ctx.textAlign = "right";
+        ctx.fillText(
+          `Trigger: ${triggerMode}`,
+          canvasWidth - 5,
+          canvasHeight - 5
+        );
+      }
+    },
+    [
+      getColor,
+      colorScheme,
+      showGrid,
+      showLabels,
+      showTrigger,
+      timeToX,
+      voltageToY,
+      displayData,
+      triggerPoint,
+      timeScale,
+      voltageScale,
+      triggerLevel,
+      triggerMode,
+      sampleRate,
+    ]
+  );
 
   // Main animation loop
   useEffect(() => {
@@ -286,7 +304,7 @@ export function Oscilloscope({
         if (timeData) {
           const newData = Array.from(timeData);
           setDisplayData(newData);
-          
+
           // Detect trigger point
           const trigger = detectTrigger(newData);
           setTriggerPoint(trigger);
@@ -313,8 +331,13 @@ export function Oscilloscope({
       }
     };
   }, [
-    width, height, timeData, updateRate, isActive,
-    detectTrigger, drawOscilloscope
+    width,
+    height,
+    timeData,
+    updateRate,
+    isActive,
+    detectTrigger,
+    drawOscilloscope,
   ]);
 
   const toggleOscilloscope = () => {
@@ -329,9 +352,7 @@ export function Oscilloscope({
   return (
     <div className={cn("flex flex-col space-y-3", className)}>
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium text-gray-700">
-          Oscilloscope
-        </h3>
+        <h3 className="text-sm font-medium text-gray-700">Oscilloscope</h3>
         <button
           onClick={toggleOscilloscope}
           disabled={disabled}
@@ -369,14 +390,12 @@ export function Oscilloscope({
         >
           Reset Trigger
         </button>
-        
+
         <button
           onClick={() => setIsActive(!isActive)}
           className={cn(
             "px-2 py-1 text-xs rounded transition-colors",
-            isActive
-              ? "bg-blue-100 text-blue-700"
-              : "bg-gray-100 text-gray-600"
+            isActive ? "bg-blue-100 text-blue-700" : "bg-gray-100 text-gray-600"
           )}
         >
           {isActive ? "Running" : "Stopped"}

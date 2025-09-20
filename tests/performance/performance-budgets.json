@@ -1,0 +1,328 @@
+{
+  "name": "Patchwave Performance Budgets",
+  "version": "1.0.0",
+  "description": "Performance budgets for Patchwave application",
+  "timestamp": "2024-01-20T00:00:00.000Z",
+
+  "budgets": {
+    "web_vitals": {
+      "first_contentful_paint": {
+        "budget": 1500,
+        "unit": "ms",
+        "description": "Time to first contentful paint",
+        "priority": "high"
+      },
+      "largest_contentful_paint": {
+        "budget": 2500,
+        "unit": "ms",
+        "description": "Time to largest contentful paint",
+        "priority": "high"
+      },
+      "cumulative_layout_shift": {
+        "budget": 0.1,
+        "unit": "score",
+        "description": "Cumulative layout shift score",
+        "priority": "high"
+      },
+      "total_blocking_time": {
+        "budget": 300,
+        "unit": "ms",
+        "description": "Total blocking time",
+        "priority": "high"
+      },
+      "max_potential_fid": {
+        "budget": 100,
+        "unit": "ms",
+        "description": "Maximum potential first input delay",
+        "priority": "high"
+      }
+    },
+
+    "performance_metrics": {
+      "first_meaningful_paint": {
+        "budget": 2000,
+        "unit": "ms",
+        "description": "Time to first meaningful paint",
+        "priority": "medium"
+      },
+      "speed_index": {
+        "budget": 3000,
+        "unit": "ms",
+        "description": "Speed index score",
+        "priority": "medium"
+      },
+      "interactive": {
+        "budget": 3500,
+        "unit": "ms",
+        "description": "Time to interactive",
+        "priority": "medium"
+      },
+      "time_to_first_byte": {
+        "budget": 600,
+        "unit": "ms",
+        "description": "Time to first byte",
+        "priority": "medium"
+      }
+    },
+
+    "bundle_sizes": {
+      "total_bundle_size": {
+        "budget": 5242880,
+        "unit": "bytes",
+        "description": "Total bundle size",
+        "priority": "high"
+      },
+      "javascript_bundle_size": {
+        "budget": 3145728,
+        "unit": "bytes",
+        "description": "JavaScript bundle size",
+        "priority": "high"
+      },
+      "css_bundle_size": {
+        "budget": 512000,
+        "unit": "bytes",
+        "description": "CSS bundle size",
+        "priority": "medium"
+      },
+      "image_bundle_size": {
+        "budget": 1048576,
+        "unit": "bytes",
+        "description": "Image bundle size",
+        "priority": "medium"
+      },
+      "font_bundle_size": {
+        "budget": 204800,
+        "unit": "bytes",
+        "description": "Font bundle size",
+        "priority": "low"
+      }
+    },
+
+    "file_sizes": {
+      "max_javascript_file_size": {
+        "budget": 512000,
+        "unit": "bytes",
+        "description": "Maximum individual JavaScript file size",
+        "priority": "medium"
+      },
+      "max_css_file_size": {
+        "budget": 102400,
+        "unit": "bytes",
+        "description": "Maximum individual CSS file size",
+        "priority": "low"
+      },
+      "max_image_file_size": {
+        "budget": 204800,
+        "unit": "bytes",
+        "description": "Maximum individual image file size",
+        "priority": "medium"
+      },
+      "max_font_file_size": {
+        "budget": 51200,
+        "unit": "bytes",
+        "description": "Maximum individual font file size",
+        "priority": "low"
+      }
+    },
+
+    "api_performance": {
+      "api_response_time_p50": {
+        "budget": 200,
+        "unit": "ms",
+        "description": "50th percentile API response time",
+        "priority": "high"
+      },
+      "api_response_time_p95": {
+        "budget": 500,
+        "unit": "ms",
+        "description": "95th percentile API response time",
+        "priority": "high"
+      },
+      "api_response_time_p99": {
+        "budget": 1000,
+        "unit": "ms",
+        "description": "99th percentile API response time",
+        "priority": "medium"
+      },
+      "api_error_rate": {
+        "budget": 0.01,
+        "unit": "ratio",
+        "description": "API error rate",
+        "priority": "high"
+      }
+    },
+
+    "database_performance": {
+      "database_query_time_p50": {
+        "budget": 100,
+        "unit": "ms",
+        "description": "50th percentile database query time",
+        "priority": "high"
+      },
+      "database_query_time_p95": {
+        "budget": 300,
+        "unit": "ms",
+        "description": "95th percentile database query time",
+        "priority": "high"
+      },
+      "database_connection_pool_utilization": {
+        "budget": 0.8,
+        "unit": "ratio",
+        "description": "Database connection pool utilization",
+        "priority": "medium"
+      }
+    },
+
+    "websocket_performance": {
+      "websocket_connection_time": {
+        "budget": 200,
+        "unit": "ms",
+        "description": "WebSocket connection establishment time",
+        "priority": "medium"
+      },
+      "websocket_message_latency": {
+        "budget": 50,
+        "unit": "ms",
+        "description": "WebSocket message latency",
+        "priority": "medium"
+      },
+      "websocket_reconnection_time": {
+        "budget": 1000,
+        "unit": "ms",
+        "description": "WebSocket reconnection time",
+        "priority": "low"
+      }
+    },
+
+    "file_upload_performance": {
+      "small_file_upload_time": {
+        "budget": 1000,
+        "unit": "ms",
+        "description": "Small file upload time (< 1KB)",
+        "priority": "medium"
+      },
+      "medium_file_upload_time": {
+        "budget": 3000,
+        "unit": "ms",
+        "description": "Medium file upload time (< 100KB)",
+        "priority": "medium"
+      },
+      "large_file_upload_time": {
+        "budget": 10000,
+        "unit": "ms",
+        "description": "Large file upload time (< 1MB)",
+        "priority": "low"
+      },
+      "very_large_file_upload_time": {
+        "budget": 30000,
+        "unit": "ms",
+        "description": "Very large file upload time (< 10MB)",
+        "priority": "low"
+      }
+    },
+
+    "memory_usage": {
+      "heap_memory_usage": {
+        "budget": 134217728,
+        "unit": "bytes",
+        "description": "Heap memory usage (128MB)",
+        "priority": "medium"
+      },
+      "memory_leak_rate": {
+        "budget": 0.01,
+        "unit": "ratio",
+        "description": "Memory leak rate per hour",
+        "priority": "high"
+      },
+      "garbage_collection_time": {
+        "budget": 100,
+        "unit": "ms",
+        "description": "Garbage collection time per cycle",
+        "priority": "low"
+      }
+    },
+
+    "cpu_usage": {
+      "average_cpu_usage": {
+        "budget": 0.7,
+        "unit": "ratio",
+        "description": "Average CPU usage",
+        "priority": "medium"
+      },
+      "peak_cpu_usage": {
+        "budget": 0.9,
+        "unit": "ratio",
+        "description": "Peak CPU usage",
+        "priority": "medium"
+      },
+      "cpu_spike_duration": {
+        "budget": 5000,
+        "unit": "ms",
+        "description": "Maximum CPU spike duration",
+        "priority": "low"
+      }
+    }
+  },
+
+  "environments": {
+    "development": {
+      "description": "Development environment budgets (more lenient)",
+      "multiplier": 2.0,
+      "notes": "Development budgets are 2x more lenient than production"
+    },
+    "staging": {
+      "description": "Staging environment budgets (slightly more lenient)",
+      "multiplier": 1.5,
+      "notes": "Staging budgets are 1.5x more lenient than production"
+    },
+    "production": {
+      "description": "Production environment budgets (strict)",
+      "multiplier": 1.0,
+      "notes": "Production budgets are strict and must be enforced"
+    }
+  },
+
+  "alerts": {
+    "critical": {
+      "threshold": 1.2,
+      "description": "Critical alert when budget exceeded by 20%",
+      "action": "immediate_notification"
+    },
+    "warning": {
+      "threshold": 1.1,
+      "description": "Warning alert when budget exceeded by 10%",
+      "action": "notification"
+    },
+    "info": {
+      "threshold": 1.05,
+      "description": "Info alert when budget exceeded by 5%",
+      "action": "log"
+    }
+  },
+
+  "reporting": {
+    "frequency": "daily",
+    "channels": ["email", "slack", "dashboard"],
+    "recipients": ["performance-team", "dev-team"],
+    "format": ["json", "html", "csv"]
+  },
+
+  "compliance": {
+    "web_vitals": {
+      "required": true,
+      "description": "Core Web Vitals must be met for production"
+    },
+    "api_performance": {
+      "required": true,
+      "description": "API performance budgets must be met"
+    },
+    "bundle_sizes": {
+      "required": true,
+      "description": "Bundle size budgets must be met"
+    },
+    "database_performance": {
+      "required": true,
+      "description": "Database performance budgets must be met"
+    }
+  }
+}

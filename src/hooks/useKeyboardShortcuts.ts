@@ -1,81 +1,274 @@
-import { useEffect } from "react";
-import { useFlowStore } from "../lib/stores/flow-store";
+import { useEffect, useCallback, useRef } from "react";
+import {
+  keyboardShortcutManager,
+  KeyboardShortcut,
+  ShortcutCategory,
+  getKeyboardShortcuts,
+  getKeyboardShortcutsByCategory,
+} from "../lib/keyboard-shortcuts";
 
-export function useKeyboardShortcuts() {
+export interface UseKeyboardShortcutsOptions {
+  context?: string;
+  autoStart?: boolean;
+  onShortcutExecuted?: (shortcut: KeyboardShortcut) => void;
+  onHelpRequested?: () => void;
+}
+
+export interface KeyboardShortcutsState {
+  shortcuts: KeyboardShortcut[];
+  categories: ShortcutCategory[];
+  isListening: boolean;
+  currentContext: string | null;
+}
+
+export function useKeyboardShortcuts(
+  options: UseKeyboardShortcutsOptions = {}
+) {
   const {
-    selectedNodes,
-    selectedEdges,
-    deleteSelected,
-    duplicateNodes,
-    clearSelection,
-  } = useFlowStore();
+    context,
+    autoStart = true,
+    onShortcutExecuted,
+    onHelpRequested,
+  } = options;
 
+  const stateRef = useRef<KeyboardShortcutsState>({
+    shortcuts: [],
+    categories: [],
+    isListening: false,
+    currentContext: null,
+  });
+
+  // Update state
+  const updateState = useCallback(() => {
+    stateRef.current = {
+      shortcuts: getKeyboardShortcuts(),
+      categories: keyboardShortcutManager.getCategories(),
+      isListening: keyboardShortcutManager["isListening"],
+      currentContext: keyboardShortcutManager["currentContext"],
+    };
+  }, []);
+
+  // Event handlers
+  const handleShortcutExecuted = useCallback(
+    (shortcut: KeyboardShortcut) => {
+      onShortcutExecuted?.(shortcut);
+    },
+    [onShortcutExecuted]
+  );
+
+  const handleHelpRequested = useCallback(() => {
+    onHelpRequested?.();
+  }, [onHelpRequested]);
+
+  // Keyboard shortcut event listeners
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      // Don't trigger shortcuts when typing in inputs
-      if (
-        event.target instanceof HTMLInputElement ||
-        event.target instanceof HTMLTextAreaElement ||
-        (event.target as HTMLElement)?.contentEditable === "true"
-      ) {
-        return;
-      }
-
-      // Delete selected items
-      if (event.key === "Delete" || event.key === "Backspace") {
-        if (selectedNodes.length > 0 || selectedEdges.length > 0) {
-          event.preventDefault();
-          deleteSelected();
-        }
-      }
-
-      // Duplicate selected nodes
-      if (event.key === "d" && (event.ctrlKey || event.metaKey)) {
-        if (selectedNodes.length > 0) {
-          event.preventDefault();
-          duplicateNodes(selectedNodes);
-        }
-      }
-
-      // Select all
-      if (event.key === "a" && (event.ctrlKey || event.metaKey)) {
-        event.preventDefault();
-        // This would need to be implemented in the store
-        // selectAll();
-      }
-
-      // Clear selection
-      if (event.key === "Escape") {
-        clearSelection();
-      }
-
-      // Copy (Ctrl+C)
-      if (event.key === "c" && (event.ctrlKey || event.metaKey)) {
-        if (selectedNodes.length > 0) {
-          event.preventDefault();
-          // This would need to be implemented
-          // copySelected();
-        }
-      }
-
-      // Paste (Ctrl+V)
-      if (event.key === "v" && (event.ctrlKey || event.metaKey)) {
-        event.preventDefault();
-        // This would need to be implemented
-        // pasteFromClipboard();
-      }
+    const handleShowHelp = () => {
+      handleHelpRequested();
     };
 
-    document.addEventListener("keydown", handleKeyDown);
+    const handleTransportPlayPause = () => {
+      // This would be connected to your transport system
+      console.log("Transport: Play/Pause");
+    };
+
+    const handleTransportStop = () => {
+      console.log("Transport: Stop");
+    };
+
+    const handleTransportRecord = () => {
+      console.log("Transport: Record");
+    };
+
+    const handleTransportLoop = () => {
+      console.log("Transport: Loop");
+    };
+
+    const handleTransportMetronome = () => {
+      console.log("Transport: Metronome");
+    };
+
+    const handleEditorSelectAll = () => {
+      console.log("Editor: Select All");
+    };
+
+    const handleEditorCopy = () => {
+      console.log("Editor: Copy");
+    };
+
+    const handleEditorPaste = () => {
+      console.log("Editor: Paste");
+    };
+
+    const handleEditorCut = () => {
+      console.log("Editor: Cut");
+    };
+
+    const handleEditorDuplicate = () => {
+      console.log("Editor: Duplicate");
+    };
+
+    const handleEditorDelete = () => {
+      console.log("Editor: Delete");
+    };
+
+    const handleEditUndo = () => {
+      console.log("Edit: Undo");
+    };
+
+    const handleEditRedo = () => {
+      console.log("Edit: Redo");
+    };
+
+    const handleFileSave = () => {
+      console.log("File: Save");
+    };
+
+    const handleFileSaveAs = () => {
+      console.log("File: Save As");
+    };
+
+    const handleFileNew = () => {
+      console.log("File: New");
+    };
+
+    const handleFileOpen = () => {
+      console.log("File: Open");
+    };
+
+    const handleKeyboardEscape = () => {
+      console.log("Keyboard: Escape");
+    };
+
+    // Add event listeners
+    window.addEventListener("show-shortcuts-help", handleShowHelp);
+    window.addEventListener("transport-play-pause", handleTransportPlayPause);
+    window.addEventListener("transport-stop", handleTransportStop);
+    window.addEventListener("transport-record", handleTransportRecord);
+    window.addEventListener("transport-loop", handleTransportLoop);
+    window.addEventListener("transport-metronome", handleTransportMetronome);
+    window.addEventListener("editor-select-all", handleEditorSelectAll);
+    window.addEventListener("editor-copy", handleEditorCopy);
+    window.addEventListener("editor-paste", handleEditorPaste);
+    window.addEventListener("editor-cut", handleEditorCut);
+    window.addEventListener("editor-duplicate", handleEditorDuplicate);
+    window.addEventListener("editor-delete", handleEditorDelete);
+    window.addEventListener("edit-undo", handleEditUndo);
+    window.addEventListener("edit-redo", handleEditRedo);
+    window.addEventListener("file-save", handleFileSave);
+    window.addEventListener("file-save-as", handleFileSaveAs);
+    window.addEventListener("file-new", handleFileNew);
+    window.addEventListener("file-open", handleFileOpen);
+    window.addEventListener("keyboard-escape", handleKeyboardEscape);
 
     return () => {
-      document.removeEventListener("keydown", handleKeyDown);
+      // Remove event listeners
+      window.removeEventListener("show-shortcuts-help", handleShowHelp);
+      window.removeEventListener(
+        "transport-play-pause",
+        handleTransportPlayPause
+      );
+      window.removeEventListener("transport-stop", handleTransportStop);
+      window.removeEventListener("transport-record", handleTransportRecord);
+      window.removeEventListener("transport-loop", handleTransportLoop);
+      window.removeEventListener(
+        "transport-metronome",
+        handleTransportMetronome
+      );
+      window.removeEventListener("editor-select-all", handleEditorSelectAll);
+      window.removeEventListener("editor-copy", handleEditorCopy);
+      window.removeEventListener("editor-paste", handleEditorPaste);
+      window.removeEventListener("editor-cut", handleEditorCut);
+      window.removeEventListener("editor-duplicate", handleEditorDuplicate);
+      window.removeEventListener("editor-delete", handleEditorDelete);
+      window.removeEventListener("edit-undo", handleEditUndo);
+      window.removeEventListener("edit-redo", handleEditRedo);
+      window.removeEventListener("file-save", handleFileSave);
+      window.removeEventListener("file-save-as", handleFileSaveAs);
+      window.removeEventListener("file-new", handleFileNew);
+      window.removeEventListener("file-open", handleFileOpen);
+      window.removeEventListener("keyboard-escape", handleKeyboardEscape);
     };
-  }, [
-    selectedNodes,
-    selectedEdges,
-    deleteSelected,
-    duplicateNodes,
-    clearSelection,
-  ]);
+  }, [handleHelpRequested]);
+
+  // Initialize and cleanup
+  useEffect(() => {
+    if (autoStart) {
+      keyboardShortcutManager.startListening();
+    }
+
+    if (context) {
+      keyboardShortcutManager.setContext(context);
+    }
+
+    updateState();
+
+    return () => {
+      if (autoStart) {
+        keyboardShortcutManager.stopListening();
+      }
+    };
+  }, [autoStart, context, updateState]);
+
+  // Update state when shortcuts change
+  useEffect(() => {
+    updateState();
+  }, [updateState]);
+
+  // Public API
+  const startListening = useCallback(() => {
+    keyboardShortcutManager.startListening();
+    updateState();
+  }, [updateState]);
+
+  const stopListening = useCallback(() => {
+    keyboardShortcutManager.stopListening();
+    updateState();
+  }, [updateState]);
+
+  const setContext = useCallback(
+    (newContext: string | null) => {
+      keyboardShortcutManager.setContext(newContext);
+      updateState();
+    },
+    [updateState]
+  );
+
+  const addShortcut = useCallback(
+    (shortcut: KeyboardShortcut) => {
+      keyboardShortcutManager.addShortcut(shortcut);
+      updateState();
+    },
+    [updateState]
+  );
+
+  const removeShortcut = useCallback(
+    (id: string) => {
+      keyboardShortcutManager.removeShortcut(id);
+      updateState();
+    },
+    [updateState]
+  );
+
+  const getShortcutsByCategory = useCallback((categoryId: string) => {
+    return getKeyboardShortcutsByCategory(categoryId);
+  }, []);
+
+  const formatKeys = useCallback((keys: string[]) => {
+    return keyboardShortcutManager.formatKeys(keys);
+  }, []);
+
+  return {
+    ...stateRef.current,
+    // Controls
+    startListening,
+    stopListening,
+    setContext,
+    addShortcut,
+    removeShortcut,
+    // Utilities
+    getShortcutsByCategory,
+    formatKeys,
+    // Manager instance
+    manager: keyboardShortcutManager,
+  };
 }

@@ -1,54 +1,47 @@
-import {
-  describe,
-  it,
-  expect,
-  beforeEach,
-  afterEach,
-  jest,
-} from "@jest/globals";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { authEmailService, authUtils } from "../auth-email";
 import { emailService } from "../email";
 import { prisma } from "../prisma";
 
 // Mock email service
-jest.mock("../email", () => ({
+vi.mock("../email", () => ({
   emailService: {
-    sendVerificationEmail: jest.fn(),
-    sendPasswordResetEmail: jest.fn(),
-    sendWelcomeEmail: jest.fn(),
-    sendSecurityAlert: jest.fn(),
+    sendVerificationEmail: vi.fn(),
+    sendPasswordResetEmail: vi.fn(),
+    sendWelcomeEmail: vi.fn(),
+    sendSecurityAlert: vi.fn(),
   },
   emailUtils: {
-    generateToken: jest.fn(() => "mock-token-123"),
-    isValidEmail: jest.fn(() => true),
-    getEmailDomain: jest.fn(() => "example.com"),
-    isCommonEmailDomain: jest.fn(() => false),
+    generateToken: vi.fn(() => "mock-token-123"),
+    isValidEmail: vi.fn(() => true),
+    getEmailDomain: vi.fn(() => "example.com"),
+    isCommonEmailDomain: vi.fn(() => false),
   },
 }));
 
 // Mock prisma
-jest.mock("../prisma", () => ({
+vi.mock("../prisma", () => ({
   prisma: {
     user: {
-      findUnique: jest.fn(),
-      update: jest.fn(),
+      findUnique: vi.fn(),
+      update: vi.fn(),
     },
     verificationToken: {
-      create: jest.fn(),
-      findUnique: jest.fn(),
-      delete: jest.fn(),
-      deleteMany: jest.fn(),
+      create: vi.fn(),
+      findUnique: vi.fn(),
+      delete: vi.fn(),
+      deleteMany: vi.fn(),
     },
   },
 }));
 
 describe("AuthEmailService", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   describe("sendEmailVerification", () => {
@@ -417,7 +410,7 @@ describe("authUtils", () => {
   describe("recordSuccessfulLogin", () => {
     it("should update lastLoginAt", async () => {
       const userId = "user1";
-      const mockUpdate = jest.fn().mockResolvedValue(undefined);
+      const mockUpdate = vi.fn().mockResolvedValue(undefined);
       (prisma.user.update as jest.Mock).mockImplementation(mockUpdate);
 
       await authUtils.recordSuccessfulLogin(userId);
@@ -444,7 +437,7 @@ describe("authUtils", () => {
   describe("recordFailedLogin", () => {
     it("should log failed login attempt", async () => {
       const email = "test@example.com";
-      const consoleSpy = jest.spyOn(console, "log").mockImplementation();
+      const consoleSpy = vi.spyOn(console, "log").mockImplementation();
 
       await authUtils.recordFailedLogin(email);
 

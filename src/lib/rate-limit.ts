@@ -60,8 +60,13 @@ let passwordResetRateLimit: Ratelimit | null = null;
 
 // Initialize Redis connection for production
 const initializeRedis = () => {
-  // Import config dynamically to avoid circular dependency
-  const { config } = require("./config");
+  // Use environment variables directly
+  const config = {
+    redis: {
+      enabled: process.env.REDIS_ENABLED === "true",
+      url: process.env.REDIS_URL || "redis://localhost:6379",
+    },
+  };
   if (config.redis.enabled && !redis) {
     try {
       redis = new Redis({
@@ -118,8 +123,13 @@ export enum RateLimitTier {
 
 // Get rate limiter based on environment and tier
 export const getRateLimiter = (tier: RateLimitTier = RateLimitTier.PUBLIC) => {
-  // Import config dynamically to avoid circular dependency
-  const { config } = require("./config");
+  // Use environment variables directly
+  const config = {
+    redis: {
+      enabled: process.env.REDIS_ENABLED === "true",
+      url: process.env.REDIS_URL || "redis://localhost:6379",
+    },
+  };
 
   // Initialize Redis if configured
   if (config.redis.enabled) {

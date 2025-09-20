@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { TransportControls } from '../components/TransportControls';
-import { useTransport } from '../hooks/useTransport';
+import React, { useState, useEffect } from "react";
+import { TransportControls } from "../components/TransportControls";
+import { useTransport } from "../hooks/useTransport";
 
 export default function TransportTestPage() {
   const [showAdvanced, setShowAdvanced] = useState(false);
-  
+
   const {
     state,
     isInitialized,
@@ -27,49 +27,61 @@ export default function TransportTestPage() {
     getCurrentBar,
   } = useTransport({
     autoInitialize: true,
-    onTransportChange: (state) => {
-      console.log('Transport state changed:', state);
+    onTransportChange: state => {
+      console.log("Transport state changed:", state);
     },
   });
 
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.code === 'Space' && !event.repeat) {
+      if (event.code === "Space" && !event.repeat) {
         event.preventDefault();
         if (state.isPlaying) {
           pause();
         } else {
           play();
         }
-      } else if (event.code === 'KeyS' && event.ctrlKey) {
+      } else if (event.code === "KeyS" && event.ctrlKey) {
         event.preventDefault();
         stop();
-      } else if (event.code === 'KeyR' && event.ctrlKey) {
+      } else if (event.code === "KeyR" && event.ctrlKey) {
         event.preventDefault();
         if (state.isRecording) {
           record(); // This will stop recording
         } else {
           record(); // This will start recording
         }
-      } else if (event.code === 'KeyL' && event.ctrlKey) {
+      } else if (event.code === "KeyL" && event.ctrlKey) {
         event.preventDefault();
         toggleLoop();
-      } else if (event.code === 'KeyM' && event.ctrlKey) {
+      } else if (event.code === "KeyM" && event.ctrlKey) {
         event.preventDefault();
         toggleMetronome();
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [state.isPlaying, state.isRecording, play, pause, stop, record, toggleLoop, toggleMetronome]);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [
+    state.isPlaying,
+    state.isRecording,
+    play,
+    pause,
+    stop,
+    record,
+    toggleLoop,
+    toggleMetronome,
+  ]);
 
   const handleBPMChange = (newBPM: number) => {
     setBPM(newBPM);
   };
 
-  const handleTimeSignatureChange = (numerator: number, denominator: number) => {
+  const handleTimeSignatureChange = (
+    numerator: number,
+    denominator: number
+  ) => {
     setTimeSignature(numerator, denominator);
   };
 
@@ -79,26 +91,32 @@ export default function TransportTestPage() {
         <h1 className="text-3xl font-bold text-gray-900 mb-8">
           Transport Controls Test
         </h1>
-        
+
         {/* Status */}
         <div className="mb-6 p-4 bg-white rounded-lg shadow">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
             <div>
               <span className="font-medium">Status:</span>
-              <span className={`ml-2 ${isInitialized ? 'text-green-600' : 'text-red-600'}`}>
-                {isInitialized ? 'Initialized' : 'Not initialized'}
+              <span
+                className={`ml-2 ${isInitialized ? "text-green-600" : "text-red-600"}`}
+              >
+                {isInitialized ? "Initialized" : "Not initialized"}
               </span>
             </div>
             <div>
               <span className="font-medium">Playing:</span>
-              <span className={`ml-2 ${state.isPlaying ? 'text-green-600' : 'text-gray-600'}`}>
-                {state.isPlaying ? 'Yes' : 'No'}
+              <span
+                className={`ml-2 ${state.isPlaying ? "text-green-600" : "text-gray-600"}`}
+              >
+                {state.isPlaying ? "Yes" : "No"}
               </span>
             </div>
             <div>
               <span className="font-medium">Recording:</span>
-              <span className={`ml-2 ${state.isRecording ? 'text-red-600' : 'text-gray-600'}`}>
-                {state.isRecording ? 'Yes' : 'No'}
+              <span
+                className={`ml-2 ${state.isRecording ? "text-red-600" : "text-gray-600"}`}
+              >
+                {state.isRecording ? "Yes" : "No"}
               </span>
             </div>
             <div>
@@ -106,7 +124,7 @@ export default function TransportTestPage() {
               <span className="ml-2 text-blue-600">{state.bpm}</span>
             </div>
           </div>
-          
+
           {error && (
             <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded">
               <p className="text-red-800 text-sm">
@@ -115,28 +133,28 @@ export default function TransportTestPage() {
             </div>
           )}
         </div>
-        
+
         {/* Transport Controls */}
         <div className="mb-6">
           <TransportControls
             className="mb-4"
             showAdvanced={showAdvanced}
-            onTransportChange={(state) => {
-              console.log('Transport changed:', state);
+            onTransportChange={state => {
+              console.log("Transport changed:", state);
             }}
           />
-          
+
           {/* Advanced Controls Toggle */}
           <div className="text-center">
             <button
               onClick={() => setShowAdvanced(!showAdvanced)}
               className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors"
             >
-              {showAdvanced ? 'Hide' : 'Show'} Advanced Controls
+              {showAdvanced ? "Hide" : "Show"} Advanced Controls
             </button>
           </div>
         </div>
-        
+
         {/* Manual Controls for Testing */}
         <div className="mb-6 p-4 bg-white rounded-lg shadow">
           <h3 className="text-lg font-semibold mb-4">Manual Controls</h3>
@@ -167,15 +185,15 @@ export default function TransportTestPage() {
               disabled={!isInitialized}
               className={`px-4 py-2 rounded-md disabled:opacity-50 transition-colors ${
                 state.isRecording
-                  ? 'bg-red-600 text-white hover:bg-red-700'
-                  : 'bg-gray-600 text-white hover:bg-gray-700'
+                  ? "bg-red-600 text-white hover:bg-red-700"
+                  : "bg-gray-600 text-white hover:bg-gray-700"
               }`}
             >
-              {state.isRecording ? 'Stop Recording' : 'Record'}
+              {state.isRecording ? "Stop Recording" : "Record"}
             </button>
           </div>
         </div>
-        
+
         {/* BPM and Time Signature Controls */}
         <div className="mb-6 p-4 bg-white rounded-lg shadow">
           <h3 className="text-lg font-semibold mb-4">Tempo & Time Signature</h3>
@@ -189,7 +207,7 @@ export default function TransportTestPage() {
                 min="60"
                 max="200"
                 value={state.bpm}
-                onChange={(e) => handleBPMChange(parseInt(e.target.value))}
+                onChange={e => handleBPMChange(parseInt(e.target.value))}
                 disabled={!isInitialized}
                 className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
               />
@@ -198,15 +216,21 @@ export default function TransportTestPage() {
                 <span>200</span>
               </div>
             </div>
-            
+
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Time Signature: {state.timeSignature[0]}/{state.timeSignature[1]}
+                Time Signature: {state.timeSignature[0]}/
+                {state.timeSignature[1]}
               </label>
               <div className="flex items-center space-x-2">
                 <select
                   value={state.timeSignature[0]}
-                  onChange={(e) => handleTimeSignatureChange(parseInt(e.target.value), state.timeSignature[1])}
+                  onChange={e =>
+                    handleTimeSignatureChange(
+                      parseInt(e.target.value),
+                      state.timeSignature[1]
+                    )
+                  }
                   disabled={!isInitialized}
                   className="px-3 py-2 border border-gray-300 rounded-md"
                 >
@@ -221,7 +245,12 @@ export default function TransportTestPage() {
                 <span className="text-gray-500">/</span>
                 <select
                   value={state.timeSignature[1]}
-                  onChange={(e) => handleTimeSignatureChange(state.timeSignature[0], parseInt(e.target.value))}
+                  onChange={e =>
+                    handleTimeSignatureChange(
+                      state.timeSignature[0],
+                      parseInt(e.target.value)
+                    )
+                  }
                   disabled={!isInitialized}
                   className="px-3 py-2 border border-gray-300 rounded-md"
                 >
@@ -234,7 +263,7 @@ export default function TransportTestPage() {
             </div>
           </div>
         </div>
-        
+
         {/* Loop Controls */}
         <div className="mb-6 p-4 bg-white rounded-lg shadow">
           <h3 className="text-lg font-semibold mb-4">Loop Controls</h3>
@@ -245,27 +274,32 @@ export default function TransportTestPage() {
                 disabled={!isInitialized}
                 className={`px-4 py-2 rounded-md disabled:opacity-50 transition-colors ${
                   state.isLooping
-                    ? 'bg-blue-600 text-white hover:bg-blue-700'
-                    : 'bg-gray-300 text-gray-700 hover:bg-gray-400'
+                    ? "bg-blue-600 text-white hover:bg-blue-700"
+                    : "bg-gray-300 text-gray-700 hover:bg-gray-400"
                 }`}
               >
-                {state.isLooping ? 'Disable Loop' : 'Enable Loop'}
+                {state.isLooping ? "Disable Loop" : "Enable Loop"}
               </button>
             </div>
-            
+
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Loop Points: {state.loopStart.toFixed(1)}s - {state.loopEnd.toFixed(1)}s
+                Loop Points: {state.loopStart.toFixed(1)}s -{" "}
+                {state.loopEnd.toFixed(1)}s
               </label>
               <div className="space-y-2">
                 <div>
-                  <label className="block text-xs text-gray-600">Start (s)</label>
+                  <label className="block text-xs text-gray-600">
+                    Start (s)
+                  </label>
                   <input
                     type="number"
                     min="0"
                     step="0.1"
                     value={state.loopStart}
-                    onChange={(e) => setLoopPoints(parseFloat(e.target.value), state.loopEnd)}
+                    onChange={e =>
+                      setLoopPoints(parseFloat(e.target.value), state.loopEnd)
+                    }
                     disabled={!isInitialized}
                     className="w-full px-2 py-1 text-sm border border-gray-300 rounded"
                   />
@@ -277,7 +311,9 @@ export default function TransportTestPage() {
                     min={state.loopStart + 0.1}
                     step="0.1"
                     value={state.loopEnd}
-                    onChange={(e) => setLoopPoints(state.loopStart, parseFloat(e.target.value))}
+                    onChange={e =>
+                      setLoopPoints(state.loopStart, parseFloat(e.target.value))
+                    }
                     disabled={!isInitialized}
                     className="w-full px-2 py-1 text-sm border border-gray-300 rounded"
                   />
@@ -286,7 +322,7 @@ export default function TransportTestPage() {
             </div>
           </div>
         </div>
-        
+
         {/* Metronome Controls */}
         <div className="mb-6 p-4 bg-white rounded-lg shadow">
           <h3 className="text-lg font-semibold mb-4">Metronome Controls</h3>
@@ -297,14 +333,16 @@ export default function TransportTestPage() {
                 disabled={!isInitialized}
                 className={`px-4 py-2 rounded-md disabled:opacity-50 transition-colors ${
                   state.metronomeEnabled
-                    ? 'bg-purple-600 text-white hover:bg-purple-700'
-                    : 'bg-gray-300 text-gray-700 hover:bg-gray-400'
+                    ? "bg-purple-600 text-white hover:bg-purple-700"
+                    : "bg-gray-300 text-gray-700 hover:bg-gray-400"
                 }`}
               >
-                {state.metronomeEnabled ? 'Disable Metronome' : 'Enable Metronome'}
+                {state.metronomeEnabled
+                  ? "Disable Metronome"
+                  : "Enable Metronome"}
               </button>
             </div>
-            
+
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Metronome Volume: {Math.round(state.metronomeVolume * 100)}%
@@ -315,9 +353,9 @@ export default function TransportTestPage() {
                 max="1"
                 step="0.1"
                 value={state.metronomeVolume}
-                onChange={(e) => {
+                onChange={e => {
                   // This would need to be implemented in the transport manager
-                  console.log('Metronome volume:', e.target.value);
+                  console.log("Metronome volume:", e.target.value);
                 }}
                 disabled={!isInitialized}
                 className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
@@ -325,7 +363,7 @@ export default function TransportTestPage() {
             </div>
           </div>
         </div>
-        
+
         {/* Time Display */}
         <div className="mb-6 p-4 bg-white rounded-lg shadow">
           <h3 className="text-lg font-semibold mb-4">Time Display</h3>
@@ -350,16 +388,33 @@ export default function TransportTestPage() {
             </div>
           </div>
         </div>
-        
+
         {/* Keyboard Shortcuts */}
         <div className="p-4 bg-blue-50 rounded-lg">
-          <h3 className="text-lg font-semibold text-blue-900 mb-2">Keyboard Shortcuts</h3>
+          <h3 className="text-lg font-semibold text-blue-900 mb-2">
+            Keyboard Shortcuts
+          </h3>
           <ul className="text-blue-800 text-sm space-y-1">
-            <li>• <kbd className="px-2 py-1 bg-blue-200 rounded">Space</kbd> - Play/Pause</li>
-            <li>• <kbd className="px-2 py-1 bg-blue-200 rounded">Ctrl+S</kbd> - Stop</li>
-            <li>• <kbd className="px-2 py-1 bg-blue-200 rounded">Ctrl+R</kbd> - Record</li>
-            <li>• <kbd className="px-2 py-1 bg-blue-200 rounded">Ctrl+L</kbd> - Toggle Loop</li>
-            <li>• <kbd className="px-2 py-1 bg-blue-200 rounded">Ctrl+M</kbd> - Toggle Metronome</li>
+            <li>
+              • <kbd className="px-2 py-1 bg-blue-200 rounded">Space</kbd> -
+              Play/Pause
+            </li>
+            <li>
+              • <kbd className="px-2 py-1 bg-blue-200 rounded">Ctrl+S</kbd> -
+              Stop
+            </li>
+            <li>
+              • <kbd className="px-2 py-1 bg-blue-200 rounded">Ctrl+R</kbd> -
+              Record
+            </li>
+            <li>
+              • <kbd className="px-2 py-1 bg-blue-200 rounded">Ctrl+L</kbd> -
+              Toggle Loop
+            </li>
+            <li>
+              • <kbd className="px-2 py-1 bg-blue-200 rounded">Ctrl+M</kbd> -
+              Toggle Metronome
+            </li>
           </ul>
         </div>
       </div>

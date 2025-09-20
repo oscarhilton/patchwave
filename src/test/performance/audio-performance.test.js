@@ -6,7 +6,7 @@ import { Rate } from "k6/metrics";
 const audioLatency = new Rate("audio_latency_acceptable");
 const collaborationSync = new Rate("collaboration_sync_acceptable");
 
-export let options = {
+export const options = {
   stages: [
     { duration: "2m", target: 10 }, // Ramp up to 10 users
     { duration: "5m", target: 10 }, // Stay at 10 users

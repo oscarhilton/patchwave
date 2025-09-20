@@ -42,232 +42,260 @@ export function SpectrumAnalyzer({
 }: SpectrumAnalyzerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isActive, setIsActive] = useState(false);
-  const [peaks, setPeaks] = useState<{ frequency: number; amplitude: number }[]>([]);
+  const [peaks, setPeaks] = useState<
+    { frequency: number; amplitude: number }[]
+  >([]);
   const [smoothedData, setSmoothedData] = useState<number[]>([]);
   const previousDataRef = useRef<number[]>([]);
 
   // Generate color based on amplitude and color scheme
-  const getColor = useCallback((amplitude: number, colorScheme: string): string => {
-    const normalizedAmplitude = Math.min(amplitude / 255, 1);
-    
-    switch (colorScheme) {
-      case "rainbow":
-        const hue = normalizedAmplitude * 240; // 0 to 240 (blue to red)
-        return `hsl(${hue}, 100%, 50%)`;
-      
-      case "fire":
-        if (normalizedAmplitude < 0.33) return "#ff0000";
-        if (normalizedAmplitude < 0.66) return "#ff8800";
-        return "#ffff00";
-      
-      case "ocean":
-        if (normalizedAmplitude < 0.33) return "#0066cc";
-        if (normalizedAmplitude < 0.66) return "#00ccff";
-        return "#ffffff";
-      
-      default: // classic
-        if (normalizedAmplitude < 0.33) return "#10b981"; // green
-        if (normalizedAmplitude < 0.66) return "#f59e0b"; // yellow
-        return "#ef4444"; // red
-    }
-  }, []);
+  const getColor = useCallback(
+    (amplitude: number, colorScheme: string): string => {
+      const normalizedAmplitude = Math.min(amplitude / 255, 1);
+
+      switch (colorScheme) {
+        case "rainbow":
+          const hue = normalizedAmplitude * 240; // 0 to 240 (blue to red)
+          return `hsl(${hue}, 100%, 50%)`;
+
+        case "fire":
+          if (normalizedAmplitude < 0.33) return "#ff0000";
+          if (normalizedAmplitude < 0.66) return "#ff8800";
+          return "#ffff00";
+
+        case "ocean":
+          if (normalizedAmplitude < 0.33) return "#0066cc";
+          if (normalizedAmplitude < 0.66) return "#00ccff";
+          return "#ffffff";
+
+        default: // classic
+          if (normalizedAmplitude < 0.33) return "#10b981"; // green
+          if (normalizedAmplitude < 0.66) return "#f59e0b"; // yellow
+          return "#ef4444"; // red
+      }
+    },
+    []
+  );
 
   // Convert frequency bin to actual frequency
-  const binToFrequency = useCallback((bin: number): number => {
-    return (bin * sampleRate) / fftSize;
-  }, [sampleRate, fftSize]);
+  const binToFrequency = useCallback(
+    (bin: number): number => {
+      return (bin * sampleRate) / fftSize;
+    },
+    [sampleRate, fftSize]
+  );
 
   // Convert frequency to x position (log scale)
-  const frequencyToX = useCallback((frequency: number, canvasWidth: number): number => {
-    if (!logScale) {
-      return (frequency / (sampleRate / 2)) * canvasWidth;
-    }
-    
-    const minFreq = 20; // 20 Hz
-    const maxFreq = sampleRate / 2; // Nyquist frequency
-    const logMin = Math.log10(minFreq);
-    const logMax = Math.log10(maxFreq);
-    const logFreq = Math.log10(frequency);
-    
-    return ((logFreq - logMin) / (logMax - logMin)) * canvasWidth;
-  }, [logScale, sampleRate]);
+  const frequencyToX = useCallback(
+    (frequency: number, canvasWidth: number): number => {
+      if (!logScale) {
+        return (frequency / (sampleRate / 2)) * canvasWidth;
+      }
+
+      const minFreq = 20; // 20 Hz
+      const maxFreq = sampleRate / 2; // Nyquist frequency
+      const logMin = Math.log10(minFreq);
+      const logMax = Math.log10(maxFreq);
+      const logFreq = Math.log10(frequency);
+
+      return ((logFreq - logMin) / (logMax - logMin)) * canvasWidth;
+    },
+    [logScale, sampleRate]
+  );
 
   // Detect peaks in frequency data
-  const detectPeaks = useCallback((data: number[]): { frequency: number; amplitude: number }[] => {
-    const detectedPeaks: { frequency: number; amplitude: number }[] = [];
-    const threshold = 0.7; // Minimum amplitude for peak detection
-    const minDistance = 3; // Minimum distance between peaks
-    
-    for (let i = 1; i < data.length - 1; i++) {
-      const current = data[i];
-      const prev = data[i - 1];
-      const next = data[i + 1];
-      
-      // Check if this is a local maximum above threshold
-      if (current > prev && current > next && current > threshold * 255) {
-        // Check distance from previous peaks
-        const frequency = binToFrequency(i);
-        const tooClose = detectedPeaks.some(peak => 
-          Math.abs(peak.frequency - frequency) < minDistance
-        );
-        
-        if (!tooClose) {
-          detectedPeaks.push({ frequency, amplitude: current });
+  const detectPeaks = useCallback(
+    (data: number[]): { frequency: number; amplitude: number }[] => {
+      const detectedPeaks: { frequency: number; amplitude: number }[] = [];
+      const threshold = 0.7; // Minimum amplitude for peak detection
+      const minDistance = 3; // Minimum distance between peaks
+
+      for (let i = 1; i < data.length - 1; i++) {
+        const current = data[i];
+        const prev = data[i - 1];
+        const next = data[i + 1];
+
+        // Check if this is a local maximum above threshold
+        if (current > prev && current > next && current > threshold * 255) {
+          // Check distance from previous peaks
+          const frequency = binToFrequency(i);
+          const tooClose = detectedPeaks.some(
+            peak => Math.abs(peak.frequency - frequency) < minDistance
+          );
+
+          if (!tooClose) {
+            detectedPeaks.push({ frequency, amplitude: current });
+          }
         }
       }
-    }
-    
-    return detectedPeaks.sort((a, b) => b.amplitude - a.amplitude).slice(0, 5); // Top 5 peaks
-  }, [binToFrequency]);
+
+      return detectedPeaks
+        .sort((a, b) => b.amplitude - a.amplitude)
+        .slice(0, 5); // Top 5 peaks
+    },
+    [binToFrequency]
+  );
 
   // Smooth frequency data
-  const smoothData = useCallback((newData: number[]): number[] => {
-    if (previousDataRef.current.length === 0) {
-      return newData;
-    }
-    
-    return newData.map((value, index) => {
-      const previous = previousDataRef.current[index] || 0;
-      return value * (1 - smoothing) + previous * smoothing;
-    });
-  }, [smoothing]);
+  const smoothData = useCallback(
+    (newData: number[]): number[] => {
+      if (previousDataRef.current.length === 0) {
+        return newData;
+      }
+
+      return newData.map((value, index) => {
+        const previous = previousDataRef.current[index] || 0;
+        return value * (1 - smoothing) + previous * smoothing;
+      });
+    },
+    [smoothing]
+  );
 
   // Draw the spectrum analyzer
-  const drawSpectrum = useCallback((
-    ctx: CanvasRenderingContext2D,
-    canvasWidth: number,
-    canvasHeight: number
-  ) => {
-    // Clear canvas
-    ctx.clearRect(0, 0, canvasWidth, canvasHeight);
-    
-    // Draw background
-    ctx.fillStyle = "#1a1a1a";
-    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-    
-    // Draw grid
-    if (showGrid) {
-      ctx.strokeStyle = "#333333";
-      ctx.lineWidth = 1;
-      
-      // Horizontal grid lines (amplitude)
-      for (let i = 0; i <= 10; i++) {
-        const y = (i / 10) * canvasHeight;
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(canvasWidth, y);
-        ctx.stroke();
-      }
-      
-      // Vertical grid lines (frequency)
-      const frequencies = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
-      frequencies.forEach(freq => {
-        const x = frequencyToX(freq, canvasWidth);
-        if (x >= 0 && x <= canvasWidth) {
+  const drawSpectrum = useCallback(
+    (
+      ctx: CanvasRenderingContext2D,
+      canvasWidth: number,
+      canvasHeight: number
+    ) => {
+      // Clear canvas
+      ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+      // Draw background
+      ctx.fillStyle = "#1a1a1a";
+      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+      // Draw grid
+      if (showGrid) {
+        ctx.strokeStyle = "#333333";
+        ctx.lineWidth = 1;
+
+        // Horizontal grid lines (amplitude)
+        for (let i = 0; i <= 10; i++) {
+          const y = (i / 10) * canvasHeight;
           ctx.beginPath();
-          ctx.moveTo(x, 0);
-          ctx.lineTo(x, canvasHeight);
+          ctx.moveTo(0, y);
+          ctx.lineTo(canvasWidth, y);
           ctx.stroke();
         }
-      });
-    }
-    
-    // Draw frequency data
-    if (smoothedData.length > 0) {
-      ctx.beginPath();
-      ctx.moveTo(0, canvasHeight);
-      
-      for (let i = 0; i < smoothedData.length; i++) {
-        const amplitude = smoothedData[i];
-        const frequency = binToFrequency(i);
-        const x = frequencyToX(frequency, canvasWidth);
-        const y = canvasHeight - (amplitude / 255) * canvasHeight;
-        
-        if (i === 0) {
-          ctx.moveTo(x, y);
-        } else {
-          ctx.lineTo(x, y);
-        }
+
+        // Vertical grid lines (frequency)
+        const frequencies = [
+          20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000,
+        ];
+        frequencies.forEach(freq => {
+          const x = frequencyToX(freq, canvasWidth);
+          if (x >= 0 && x <= canvasWidth) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, canvasHeight);
+            ctx.stroke();
+          }
+        });
       }
-      
-      ctx.lineTo(canvasWidth, canvasHeight);
-      ctx.closePath();
-      
-      // Create gradient fill
-      const gradient = ctx.createLinearGradient(0, canvasHeight, 0, 0);
-      gradient.addColorStop(0, "rgba(0, 0, 0, 0)");
-      gradient.addColorStop(1, "rgba(59, 130, 246, 0.3)");
-      
-      ctx.fillStyle = gradient;
-      ctx.fill();
-      
-      // Draw line
-      ctx.strokeStyle = "#3b82f6";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-    
-    // Draw peaks
-    if (showPeaks && peaks.length > 0) {
-      peaks.forEach((peak, index) => {
-        const x = frequencyToX(peak.frequency, canvasWidth);
-        const y = canvasHeight - (peak.amplitude / 255) * canvasHeight;
-        
-        // Draw peak marker
-        ctx.fillStyle = "#ef4444";
+
+      // Draw frequency data
+      if (smoothedData.length > 0) {
         ctx.beginPath();
-        ctx.arc(x, y, 4, 0, 2 * Math.PI);
+        ctx.moveTo(0, canvasHeight);
+
+        for (let i = 0; i < smoothedData.length; i++) {
+          const amplitude = smoothedData[i];
+          const frequency = binToFrequency(i);
+          const x = frequencyToX(frequency, canvasWidth);
+          const y = canvasHeight - (amplitude / 255) * canvasHeight;
+
+          if (i === 0) {
+            ctx.moveTo(x, y);
+          } else {
+            ctx.lineTo(x, y);
+          }
+        }
+
+        ctx.lineTo(canvasWidth, canvasHeight);
+        ctx.closePath();
+
+        // Create gradient fill
+        const gradient = ctx.createLinearGradient(0, canvasHeight, 0, 0);
+        gradient.addColorStop(0, "rgba(0, 0, 0, 0)");
+        gradient.addColorStop(1, "rgba(59, 130, 246, 0.3)");
+
+        ctx.fillStyle = gradient;
         ctx.fill();
-        
-        // Draw peak label
-        if (showFrequencies) {
-          ctx.fillStyle = "#ffffff";
-          ctx.font = "10px monospace";
-          ctx.textAlign = "center";
-          ctx.fillText(
-            `${peak.frequency.toFixed(0)} Hz`,
-            x,
-            y - 8
-          );
-        }
-      });
-    }
-    
-    // Draw frequency labels
-    if (showFrequencies) {
-      ctx.fillStyle = "#888888";
-      ctx.font = "10px monospace";
-      ctx.textAlign = "center";
-      
-      const frequencies = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
-      frequencies.forEach(freq => {
-        const x = frequencyToX(freq, canvasWidth);
-        if (x >= 0 && x <= canvasWidth) {
-          ctx.fillText(
-            freq < 1000 ? `${freq} Hz` : `${freq / 1000} kHz`,
-            x,
-            canvasHeight - 5
-          );
-        }
-      });
-    }
-    
-    // Draw amplitude labels
-    if (showLabels) {
-      ctx.fillStyle = "#888888";
-      ctx.font = "10px monospace";
-      ctx.textAlign = "right";
-      
-      for (let i = 0; i <= 10; i++) {
-        const y = (i / 10) * canvasHeight;
-        const db = -60 + (i / 10) * 60;
-        ctx.fillText(`${db} dB`, canvasWidth - 5, y + 3);
+
+        // Draw line
+        ctx.strokeStyle = "#3b82f6";
+        ctx.lineWidth = 2;
+        ctx.stroke();
       }
-    }
-  }, [
-    showGrid, showPeaks, showFrequencies, showLabels,
-    frequencyToX, binToFrequency, smoothedData, peaks
-  ]);
+
+      // Draw peaks
+      if (showPeaks && peaks.length > 0) {
+        peaks.forEach((peak, index) => {
+          const x = frequencyToX(peak.frequency, canvasWidth);
+          const y = canvasHeight - (peak.amplitude / 255) * canvasHeight;
+
+          // Draw peak marker
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath();
+          ctx.arc(x, y, 4, 0, 2 * Math.PI);
+          ctx.fill();
+
+          // Draw peak label
+          if (showFrequencies) {
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "10px monospace";
+            ctx.textAlign = "center";
+            ctx.fillText(`${peak.frequency.toFixed(0)} Hz`, x, y - 8);
+          }
+        });
+      }
+
+      // Draw frequency labels
+      if (showFrequencies) {
+        ctx.fillStyle = "#888888";
+        ctx.font = "10px monospace";
+        ctx.textAlign = "center";
+
+        const frequencies = [
+          20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000,
+        ];
+        frequencies.forEach(freq => {
+          const x = frequencyToX(freq, canvasWidth);
+          if (x >= 0 && x <= canvasWidth) {
+            ctx.fillText(
+              freq < 1000 ? `${freq} Hz` : `${freq / 1000} kHz`,
+              x,
+              canvasHeight - 5
+            );
+          }
+        });
+      }
+
+      // Draw amplitude labels
+      if (showLabels) {
+        ctx.fillStyle = "#888888";
+        ctx.font = "10px monospace";
+        ctx.textAlign = "right";
+
+        for (let i = 0; i <= 10; i++) {
+          const y = (i / 10) * canvasHeight;
+          const db = -60 + (i / 10) * 60;
+          ctx.fillText(`${db} dB`, canvasWidth - 5, y + 3);
+        }
+      }
+    },
+    [
+      showGrid,
+      showPeaks,
+      showFrequencies,
+      showLabels,
+      frequencyToX,
+      binToFrequency,
+      smoothedData,
+      peaks,
+    ]
+  );
 
   // Main animation loop
   useEffect(() => {
@@ -295,11 +323,11 @@ export function SpectrumAnalyzer({
           const smoothed = smoothData(newData);
           setSmoothedData(smoothed);
           previousDataRef.current = smoothed;
-          
+
           // Detect peaks
           const detectedPeaks = detectPeaks(smoothed);
           setPeaks(detectedPeaks);
-          
+
           // Notify parent of peaks
           if (onPeakDetected && detectedPeaks.length > 0) {
             const topPeak = detectedPeaks[0];
@@ -328,8 +356,15 @@ export function SpectrumAnalyzer({
       }
     };
   }, [
-    width, height, frequencyData, updateRate, isActive,
-    smoothData, detectPeaks, drawSpectrum, onPeakDetected
+    width,
+    height,
+    frequencyData,
+    updateRate,
+    isActive,
+    smoothData,
+    detectPeaks,
+    drawSpectrum,
+    onPeakDetected,
   ]);
 
   const toggleAnalyzer = () => {
@@ -339,9 +374,7 @@ export function SpectrumAnalyzer({
   return (
     <div className={cn("flex flex-col space-y-3", className)}>
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium text-gray-700">
-          Spectrum Analyzer
-        </h3>
+        <h3 className="text-sm font-medium text-gray-700">Spectrum Analyzer</h3>
         <button
           onClick={toggleAnalyzer}
           disabled={disabled}
@@ -378,14 +411,12 @@ export function SpectrumAnalyzer({
           onClick={() => setIsActive(!isActive)}
           className={cn(
             "px-2 py-1 text-xs rounded transition-colors",
-            isActive
-              ? "bg-blue-100 text-blue-700"
-              : "bg-gray-100 text-gray-600"
+            isActive ? "bg-blue-100 text-blue-700" : "bg-gray-100 text-gray-600"
           )}
         >
           {isActive ? "Running" : "Stopped"}
         </button>
-        
+
         <button
           onClick={() => setPeaks([])}
           className="px-2 py-1 text-xs bg-gray-100 text-gray-600 rounded hover:bg-gray-200 transition-colors"

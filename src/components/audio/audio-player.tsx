@@ -4,7 +4,6 @@ import React, { useState, useRef, useCallback, useEffect } from "react";
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
 import { Slider } from "../ui/slider";
-import { Progress } from "../ui/progress";
 
 export interface AudioPlayerProps {
   className?: string;
@@ -61,7 +60,7 @@ export function AudioPlayer({
   // Format time for display
   const formatTime = useCallback((time: number): string => {
     if (isNaN(time)) return "0:00";
-    
+
     const minutes = Math.floor(time / 60);
     const seconds = Math.floor(time % 60);
     return `${minutes}:${seconds.toString().padStart(2, "0")}`;
@@ -108,23 +107,29 @@ export function AudioPlayer({
   }, []);
 
   // Handle volume change
-  const handleVolumeChange = useCallback((newVolume: number) => {
-    if (!audioRef.current) return;
+  const handleVolumeChange = useCallback(
+    (newVolume: number) => {
+      if (!audioRef.current) return;
 
-    const volumeValue = newVolume / 100;
-    audioRef.current.volume = volumeValue;
-    setCurrentVolume(volumeValue);
-    onVolumeChange?.(volumeValue);
-  }, [onVolumeChange]);
+      const volumeValue = newVolume / 100;
+      audioRef.current.volume = volumeValue;
+      setCurrentVolume(volumeValue);
+      onVolumeChange?.(volumeValue);
+    },
+    [onVolumeChange]
+  );
 
   // Handle playback rate change
-  const handlePlaybackRateChange = useCallback((newRate: number) => {
-    if (!audioRef.current) return;
+  const handlePlaybackRateChange = useCallback(
+    (newRate: number) => {
+      if (!audioRef.current) return;
 
-    audioRef.current.playbackRate = newRate;
-    setCurrentPlaybackRate(newRate);
-    onPlaybackRateChange?.(newRate);
-  }, [onPlaybackRateChange]);
+      audioRef.current.playbackRate = newRate;
+      setCurrentPlaybackRate(newRate);
+      onPlaybackRateChange?.(newRate);
+    },
+    [onPlaybackRateChange]
+  );
 
   // Handle fast forward
   const handleFastForward = useCallback(() => {
@@ -217,7 +222,7 @@ export function AudioPlayer({
           <div className="flex items-center space-x-2">
             <Slider
               value={[currentTime]}
-              onValueChange={([value]) => handleSeek(value)}
+              onValueChange={([value]) => handleSeek(value ?? 0)}
               min={0}
               max={duration || 100}
               step={0.1}
@@ -225,7 +230,7 @@ export function AudioPlayer({
               className="flex-1"
             />
           </div>
-          
+
           {showTime && (
             <div className="flex justify-between text-xs text-gray-600">
               <span>{formatTime(currentTime)}</span>
@@ -245,8 +250,7 @@ export function AudioPlayer({
             disabled={disabled || isLoading}
             className="p-2"
           >
-            <span className="sr-only">Rewind 10s</span>
-            ⏪
+            <span className="sr-only">Rewind 10s</span>⏪
           </Button>
 
           <Button
@@ -272,8 +276,7 @@ export function AudioPlayer({
             disabled={disabled || isLoading || !isPlaying}
             className="p-2"
           >
-            <span className="sr-only">Stop</span>
-            ⏹
+            <span className="sr-only">Stop</span>⏹
           </Button>
 
           <Button
@@ -283,8 +286,7 @@ export function AudioPlayer({
             disabled={disabled || isLoading}
             className="p-2"
           >
-            <span className="sr-only">Fast forward 10s</span>
-            ⏩
+            <span className="sr-only">Fast forward 10s</span>⏩
           </Button>
         </div>
       )}
@@ -295,7 +297,7 @@ export function AudioPlayer({
           <span className="text-sm text-gray-600 min-w-[40px]">Vol</span>
           <Slider
             value={[currentVolume * 100]}
-            onValueChange={([value]) => handleVolumeChange(value)}
+            onValueChange={([value]) => handleVolumeChange(value ?? 0)}
             min={0}
             max={100}
             step={1}
@@ -313,7 +315,7 @@ export function AudioPlayer({
         <div className="flex items-center space-x-2">
           <span className="text-sm text-gray-600">Speed:</span>
           <div className="flex space-x-1">
-            {playbackRates.map((rate) => (
+            {playbackRates.map(rate => (
               <Button
                 key={rate}
                 variant={currentPlaybackRate === rate ? "default" : "outline"}
@@ -333,15 +335,23 @@ export function AudioPlayer({
       {src && (
         <div className="text-xs text-gray-500 space-y-1">
           <div className="truncate">
-            <strong>File:</strong> {src.split('/').pop()}
+            <strong>File:</strong> {src.split("/").pop()}
           </div>
           <div className="flex justify-between">
-            <span><strong>Duration:</strong> {formatTime(duration)}</span>
-            <span><strong>Rate:</strong> {currentPlaybackRate}x</span>
+            <span>
+              <strong>Duration:</strong> {formatTime(duration)}
+            </span>
+            <span>
+              <strong>Rate:</strong> {currentPlaybackRate}x
+            </span>
           </div>
           <div className="flex justify-between">
-            <span><strong>Volume:</strong> {Math.round(currentVolume * 100)}%</span>
-            <span><strong>Loop:</strong> {loop ? "On" : "Off"}</span>
+            <span>
+              <strong>Volume:</strong> {Math.round(currentVolume * 100)}%
+            </span>
+            <span>
+              <strong>Loop:</strong> {loop ? "On" : "Off"}
+            </span>
           </div>
         </div>
       )}
@@ -352,25 +362,33 @@ export function AudioPlayer({
           <div
             className={cn(
               "w-2 h-2 rounded-full",
-              isLoading ? "bg-yellow-500" :
-              error ? "bg-red-500" :
-              isPlaying ? "bg-green-500" : "bg-gray-400"
+              isLoading
+                ? "bg-yellow-500"
+                : error
+                  ? "bg-red-500"
+                  : isPlaying
+                    ? "bg-green-500"
+                    : "bg-gray-400"
             )}
           />
           <span>
-            {isLoading ? "Loading..." :
-             error ? "Error" :
-             isPlaying ? "Playing" : "Stopped"}
+            {isLoading
+              ? "Loading..."
+              : error
+                ? "Error"
+                : isPlaying
+                  ? "Playing"
+                  : "Stopped"}
           </span>
         </div>
-        
+
         {!disabled && src && (
           <div className="flex items-center space-x-4">
             <label className="flex items-center space-x-1">
               <input
                 type="checkbox"
                 checked={loop}
-                onChange={(e) => {
+                onChange={e => {
                   if (audioRef.current) {
                     audioRef.current.loop = e.target.checked;
                   }
@@ -383,7 +401,7 @@ export function AudioPlayer({
               <input
                 type="checkbox"
                 checked={muted}
-                onChange={(e) => {
+                onChange={e => {
                   if (audioRef.current) {
                     audioRef.current.muted = e.target.checked;
                   }

@@ -1,15 +1,15 @@
-import React, { ReactElement } from 'react';
-import { render, RenderOptions } from '@testing-library/react';
-import { TRPCProvider } from '@/components/providers/trpc-provider';
-import { SessionProvider } from '@/components/providers/session-provider';
+import React, { ReactElement } from "react";
+import { render, RenderOptions } from "@testing-library/react";
+import { TRPCProvider } from "@/components/providers/trpc-provider";
+import { SessionProvider } from "@/components/providers/session-provider";
 
 // Mock session data
 const mockSession = {
   user: {
-    id: 'test-user-id',
-    email: 'test@example.com',
-    name: 'Test User',
-    image: 'https://example.com/avatar.jpg',
+    id: "test-user-id",
+    email: "test@example.com",
+    name: "Test User",
+    image: "https://example.com/avatar.jpg",
   },
   expires: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
 };
@@ -41,58 +41,56 @@ const mockTRPCClient = {
 const AllTheProviders = ({ children }: { children: React.ReactNode }) => {
   return (
     <SessionProvider session={mockSession}>
-      <TRPCProvider client={mockTRPCClient as any}>
-        {children}
-      </TRPCProvider>
+      <TRPCProvider client={mockTRPCClient as any}>{children}</TRPCProvider>
     </SessionProvider>
   );
 };
 
 const customRender = (
   ui: ReactElement,
-  options?: Omit<RenderOptions, 'wrapper'>
+  options?: Omit<RenderOptions, "wrapper">
 ) => render(ui, { wrapper: AllTheProviders, ...options });
 
 // Re-export everything
-export * from '@testing-library/react';
+export * from "@testing-library/react";
 export { customRender as render };
 
 // Test data generators
 export const generateUser = (overrides = {}) => ({
-  id: 'test-user-id',
-  email: 'test@example.com',
-  name: 'Test User',
-  image: 'https://example.com/avatar.jpg',
+  id: "test-user-id",
+  email: "test@example.com",
+  name: "Test User",
+  image: "https://example.com/avatar.jpg",
   ...overrides,
 });
 
 export const generateProject = (overrides = {}) => ({
-  id: 'test-project-id',
-  name: 'Test Project',
-  description: 'A test project',
-  userId: 'test-user-id',
+  id: "test-project-id",
+  name: "Test Project",
+  description: "A test project",
+  userId: "test-user-id",
   createdAt: new Date(),
   updatedAt: new Date(),
   ...overrides,
 });
 
 export const generateAudioNode = (overrides = {}) => ({
-  id: 'test-node-id',
-  type: 'oscillator',
+  id: "test-node-id",
+  type: "oscillator",
   position: { x: 100, y: 100 },
   data: {
     frequency: 440,
-    type: 'sine',
+    type: "sine",
   },
   ...overrides,
 });
 
 export const generateAudioEdge = (overrides = {}) => ({
-  id: 'test-edge-id',
-  source: 'source-node-id',
-  target: 'target-node-id',
-  sourceHandle: 'output',
-  targetHandle: 'input',
+  id: "test-edge-id",
+  source: "source-node-id",
+  target: "target-node-id",
+  sourceHandle: "output",
+  targetHandle: "input",
   ...overrides,
 });
 
@@ -105,7 +103,7 @@ export const mockAudioContext = {
   })),
   createOscillator: vi.fn(() => ({
     frequency: { value: 440 },
-    type: 'sine',
+    type: "sine",
     connect: vi.fn(),
     disconnect: vi.fn(),
     start: vi.fn(),
@@ -118,7 +116,7 @@ export const mockAudioContext = {
     connect: vi.fn(),
     disconnect: vi.fn(),
   })),
-  state: 'running',
+  state: "running",
   suspend: vi.fn(() => Promise.resolve()),
   resume: vi.fn(() => Promise.resolve()),
   close: vi.fn(() => Promise.resolve()),
@@ -137,14 +135,15 @@ export const mockWebSocket = {
 };
 
 // Test helpers
-export const waitFor = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+export const waitFor = (ms: number) =>
+  new Promise(resolve => setTimeout(resolve, ms));
 
 export const mockFile = (name: string, type: string, content: string) => {
   const file = new File([content], name, { type });
   return file;
 };
 
-export const mockBlob = (content: string, type: string = 'audio/wav') => {
+export const mockBlob = (content: string, type: string = "audio/wav") => {
   return new Blob([content], { type });
 };
 
@@ -172,12 +171,12 @@ export const mockIntersectionObserver = () => {
     unobserve: vi.fn(),
     disconnect: vi.fn(),
   };
-  
-  Object.defineProperty(window, 'IntersectionObserver', {
+
+  Object.defineProperty(window, "IntersectionObserver", {
     writable: true,
     value: vi.fn(() => mockObserver),
   });
-  
+
   return mockObserver;
 };
 
@@ -188,11 +187,11 @@ export const mockResizeObserver = () => {
     unobserve: vi.fn(),
     disconnect: vi.fn(),
   };
-  
-  Object.defineProperty(window, 'ResizeObserver', {
+
+  Object.defineProperty(window, "ResizeObserver", {
     writable: true,
     value: vi.fn(() => mockObserver),
   });
-  
+
   return mockObserver;
 };

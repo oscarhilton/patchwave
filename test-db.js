@@ -1,12 +1,12 @@
-const { testDatabaseConnection } = require('./src/lib/db-test.ts');
+const { testDatabaseConnection } = require("./src/lib/db-test.ts");
 
 async function test() {
-  console.log('🧪 Testing database connection...');
+  console.log("🧪 Testing database connection...");
   const result = await testDatabaseConnection();
   if (result) {
-    console.log('✅ Database test passed!');
+    console.log("✅ Database test passed!");
   } else {
-    console.log('❌ Database test failed!');
+    console.log("❌ Database test failed!");
   }
 }
 

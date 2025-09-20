@@ -46,7 +46,7 @@ export class AuthEmailService {
       });
 
       // Send verification email
-      await emailService.sendVerificationEmail(email, token);
+      await emailService.getInstance().sendVerificationEmail(email, token);
 
       return { success: true };
     } catch (error) {
@@ -96,7 +96,9 @@ export class AuthEmailService {
       });
 
       // Send welcome email
-      await emailService.sendWelcomeEmail(user.email, user.displayName);
+      await emailService
+        .getInstance()
+        .sendWelcomeEmail(user.email, user.displayName);
 
       return { success: true };
     } catch (error) {
@@ -136,7 +138,7 @@ export class AuthEmailService {
       });
 
       // Send password reset email
-      await emailService.sendPasswordResetEmail(email, token);
+      await emailService.getInstance().sendPasswordResetEmail(email, token);
 
       return { success: true };
     } catch (error) {
@@ -201,11 +203,13 @@ export class AuthEmailService {
       });
 
       // Send security alert
-      await emailService.sendSecurityAlert(
-        user.email,
-        "Password Reset",
-        `Your password was successfully reset on ${new Date().toLocaleString()}`
-      );
+      await emailService
+        .getInstance()
+        .sendSecurityAlert(
+          user.email,
+          "Password Reset",
+          `Your password was successfully reset on ${new Date().toLocaleString()}`
+        );
 
       return { success: true };
     } catch (error) {

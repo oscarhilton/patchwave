@@ -17,11 +17,5 @@ export const trpc = createTRPCNext<AppRouter>({
   ssr: false,
 });
 
-export const trpcClient = trpc.createClient({
-  links: [
-    httpBatchLink({
-      url: "/api/trpc",
-      transformer: superjson,
-    }),
-  ],
-});
+// The trpc object already provides the client functionality
+// No need to create a separate client instance

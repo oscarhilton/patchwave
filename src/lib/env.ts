@@ -21,13 +21,13 @@ const envSchema = z.object({
     .min(32, "NEXTAUTH_SECRET must be at least 32 characters long"),
   NEXTAUTH_URL: z.string().url("NEXTAUTH_URL must be a valid URL"),
 
-  // OAuth Providers
-  GOOGLE_CLIENT_ID: z.string().min(1, "GOOGLE_CLIENT_ID is required"),
-  GOOGLE_CLIENT_SECRET: z.string().min(1, "GOOGLE_CLIENT_SECRET is required"),
-  GITHUB_CLIENT_ID: z.string().min(1, "GITHUB_CLIENT_ID is required"),
-  GITHUB_CLIENT_SECRET: z.string().min(1, "GITHUB_CLIENT_SECRET is required"),
-  DISCORD_CLIENT_ID: z.string().min(1, "DISCORD_CLIENT_ID is required"),
-  DISCORD_CLIENT_SECRET: z.string().min(1, "DISCORD_CLIENT_SECRET is required"),
+  // OAuth Providers (Optional)
+  GOOGLE_CLIENT_ID: z.string().optional().or(z.literal("")),
+  GOOGLE_CLIENT_SECRET: z.string().optional().or(z.literal("")),
+  GITHUB_CLIENT_ID: z.string().optional().or(z.literal("")),
+  GITHUB_CLIENT_SECRET: z.string().optional().or(z.literal("")),
+  DISCORD_CLIENT_ID: z.string().optional().or(z.literal("")),
+  DISCORD_CLIENT_SECRET: z.string().optional().or(z.literal("")),
 
   // Redis (Rate Limiting)
   UPSTASH_REDIS_REST_URL: z
@@ -58,7 +58,7 @@ const envSchema = z.object({
   COLLABORATION_ROOM_PREFIX: z.string().default("patchwave"),
 
   // Public Environment Variables (Client-side)
-  NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
+  NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3001"),
   NEXT_PUBLIC_WS_URL: z.string().url().optional(),
 
   // Analytics (Optional)

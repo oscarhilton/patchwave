@@ -3,13 +3,19 @@
 import React, { useState, useCallback } from "react";
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../ui/select";
 
-export type WaveformType = 
-  | "sine" 
-  | "square" 
-  | "sawtooth" 
-  | "triangle" 
+export type WaveformType =
+  | "sine"
+  | "square"
+  | "sawtooth"
+  | "triangle"
   | "custom";
 
 export interface WaveformSelectorProps {
@@ -71,7 +77,11 @@ export function WaveformSelector({
 
   // Generate waveform preview data
   const generateWaveformPreview = useCallback(
-    (type: WaveformType, width: number = 100, height: number = 40): number[] => {
+    (
+      type: WaveformType,
+      width: number = 100,
+      height: number = 40
+    ): number[] => {
       const samples = width;
       const result: number[] = [];
 
@@ -114,7 +124,11 @@ export function WaveformSelector({
       const data = generateWaveformPreview(type, width, height);
 
       return (
-        <svg width={width} height={height} className="border rounded bg-gray-50">
+        <svg
+          width={width}
+          height={height}
+          className="border rounded bg-gray-50"
+        >
           <path
             d={data
               .map((value, index) => {
@@ -144,18 +158,25 @@ export function WaveformSelector({
       )}
 
       {/* Dropdown selector */}
-      <Select value={currentValue} onValueChange={handleChange} disabled={disabled}>
+      <Select
+        value={currentValue}
+        onValueChange={handleChange}
+        disabled={disabled}
+      >
         <SelectTrigger className="w-full">
           <SelectValue placeholder="Select waveform" />
         </SelectTrigger>
         <SelectContent>
-          {waveforms.map((waveform) => (
+          {waveforms.map(waveform => (
             <SelectItem key={waveform.type} value={waveform.type}>
               <div className="flex items-center space-x-2">
-                {showPreview && renderWaveformPreview(waveform.type, waveform.color)}
+                {showPreview &&
+                  renderWaveformPreview(waveform.type, waveform.color)}
                 <div>
                   <div className="font-medium">{waveform.label}</div>
-                  <div className="text-xs text-gray-500">{waveform.description}</div>
+                  <div className="text-xs text-gray-500">
+                    {waveform.description}
+                  </div>
                 </div>
               </div>
             </SelectItem>
@@ -165,7 +186,7 @@ export function WaveformSelector({
 
       {/* Button grid selector */}
       <div className="grid grid-cols-2 gap-2">
-        {waveforms.map((waveform) => (
+        {waveforms.map(waveform => (
           <Button
             key={waveform.type}
             variant={currentValue === waveform.type ? "default" : "outline"}
@@ -174,7 +195,8 @@ export function WaveformSelector({
             disabled={disabled}
             className="h-auto p-3 flex flex-col items-center space-y-2"
           >
-            {showPreview && renderWaveformPreview(waveform.type, waveform.color)}
+            {showPreview &&
+              renderWaveformPreview(waveform.type, waveform.color)}
             <div className="text-center">
               <div className="font-medium text-xs">{waveform.label}</div>
               <div className="text-xs opacity-70">{waveform.description}</div>
@@ -186,10 +208,13 @@ export function WaveformSelector({
       {/* Current selection info */}
       {currentWaveform && (
         <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-md">
-          {showPreview && renderWaveformPreview(currentWaveform.type, currentWaveform.color)}
+          {showPreview &&
+            renderWaveformPreview(currentWaveform.type, currentWaveform.color)}
           <div className="flex-1">
             <div className="font-medium text-sm">{currentWaveform.label}</div>
-            <div className="text-xs text-gray-600">{currentWaveform.description}</div>
+            <div className="text-xs text-gray-600">
+              {currentWaveform.description}
+            </div>
           </div>
           <div className="text-xs text-gray-500">
             Type: {currentWaveform.type}
@@ -201,11 +226,16 @@ export function WaveformSelector({
       <div className="text-xs text-gray-500 space-y-1">
         <div className="font-medium">Waveform Characteristics:</div>
         <div>
-          {currentValue === "sine" && "• Pure tone with no harmonics • Smooth, musical sound"}
-          {currentValue === "square" && "• Rich in odd harmonics • Hollow, woody character"}
-          {currentValue === "sawtooth" && "• Contains all harmonics • Bright, buzzy sound"}
-          {currentValue === "triangle" && "• Only odd harmonics, decreasing amplitude • Mellow, flute-like"}
-          {currentValue === "custom" && "• Combination of harmonics • Unique character"}
+          {currentValue === "sine" &&
+            "• Pure tone with no harmonics • Smooth, musical sound"}
+          {currentValue === "square" &&
+            "• Rich in odd harmonics • Hollow, woody character"}
+          {currentValue === "sawtooth" &&
+            "• Contains all harmonics • Bright, buzzy sound"}
+          {currentValue === "triangle" &&
+            "• Only odd harmonics, decreasing amplitude • Mellow, flute-like"}
+          {currentValue === "custom" &&
+            "• Combination of harmonics • Unique character"}
         </div>
       </div>
     </div>

@@ -1,8 +1,10 @@
 import { Resend } from "resend";
 import { config } from "./config";
 
-// Initialize Resend client
-const resend = new Resend(config.email.resend.apiKey);
+// Initialize Resend client only if API key is available
+const resend = config.email.resend.apiKey
+  ? new Resend(config.email.resend.apiKey)
+  : null;
 
 /**
  * Email service for sending authentication and notification emails
@@ -12,7 +14,7 @@ export class EmailService {
   private resend: Resend;
 
   constructor() {
-    if (!config.email.enabled) {
+    if (!config.email.enabled || !config.email.resend.apiKey) {
       throw new Error("Email service is not configured");
     }
     this.resend = new Resend(config.email.resend.apiKey);
@@ -316,8 +318,26 @@ export class EmailService {
   }
 }
 
-// Export singleton instance
-export const emailService = EmailService.getInstance();
+// Export singleton instance (lazy initialization)
+export const emailService = {
+  getInstance: () => {
+    try {
+      return EmailService.getInstance();
+    } catch (error) {
+      // Return a mock service if email is not configured
+      return {
+        sendVerificationEmail: () =>
+          Promise.resolve({ success: false, error: "Email not configured" }),
+        sendPasswordResetEmail: () =>
+          Promise.resolve({ success: false, error: "Email not configured" }),
+        sendWelcomeEmail: () =>
+          Promise.resolve({ success: false, error: "Email not configured" }),
+        sendCollaborationInvite: () =>
+          Promise.resolve({ success: false, error: "Email not configured" }),
+      };
+    }
+  },
+};
 
 /**
  * Helper functions for email operations

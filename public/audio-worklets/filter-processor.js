@@ -3,20 +3,20 @@ class FilterProcessor extends AudioWorkletProcessor {
     super();
     this.frequency = 1000;
     this.q = 1.0;
-    this.type = 'lowpass';
-    this.port.onmessage = (event) => {
+    this.type = "lowpass";
+    this.port.onmessage = event => {
       this.handleMessage(event.data);
     };
   }
 
   handleMessage(message) {
     switch (message.type) {
-      case 'parameter':
-        if (message.parameter === 'frequency') {
+      case "parameter":
+        if (message.parameter === "frequency") {
           this.frequency = message.value;
-        } else if (message.parameter === 'q') {
+        } else if (message.parameter === "q") {
           this.q = message.value;
-        } else if (message.parameter === 'type') {
+        } else if (message.parameter === "type") {
           this.type = message.value;
         }
         break;
@@ -33,12 +33,14 @@ class FilterProcessor extends AudioWorkletProcessor {
     }
 
     // Get parameter values
-    const frequency = parameters.frequency ? parameters.frequency[0] : this.frequency;
+    const frequency = parameters.frequency
+      ? parameters.frequency[0]
+      : this.frequency;
     const q = parameters.q ? parameters.q[0] : this.q;
     const type = this.type;
 
     // Calculate filter coefficients
-    const w = 2 * Math.PI * frequency / sampleRate;
+    const w = (2 * Math.PI * frequency) / sampleRate;
     const cosw = Math.cos(w);
     const sinw = Math.sin(w);
     const alpha = sinw / (2 * q);
@@ -46,7 +48,7 @@ class FilterProcessor extends AudioWorkletProcessor {
     let b0, b1, b2, a0, a1, a2;
 
     switch (type) {
-      case 'lowpass':
+      case "lowpass":
         b0 = (1 - cosw) / 2;
         b1 = 1 - cosw;
         b2 = (1 - cosw) / 2;
@@ -54,7 +56,7 @@ class FilterProcessor extends AudioWorkletProcessor {
         a1 = -2 * cosw;
         a2 = 1 - alpha;
         break;
-      case 'highpass':
+      case "highpass":
         b0 = (1 + cosw) / 2;
         b1 = -(1 + cosw);
         b2 = (1 + cosw) / 2;
@@ -62,7 +64,7 @@ class FilterProcessor extends AudioWorkletProcessor {
         a1 = -2 * cosw;
         a2 = 1 - alpha;
         break;
-      case 'bandpass':
+      case "bandpass":
         b0 = sinw / 2;
         b1 = 0;
         b2 = -sinw / 2;
@@ -70,7 +72,7 @@ class FilterProcessor extends AudioWorkletProcessor {
         a1 = -2 * cosw;
         a2 = 1 - alpha;
         break;
-      case 'notch':
+      case "notch":
         b0 = 1;
         b1 = -2 * cosw;
         b2 = 1;
@@ -101,7 +103,10 @@ class FilterProcessor extends AudioWorkletProcessor {
       const outputChannel = output[channel];
 
       // Initialize filter state (this should be stored per channel)
-      let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+      let x1 = 0,
+        x2 = 0,
+        y1 = 0,
+        y2 = 0;
 
       for (let i = 0; i < outputChannel.length; i++) {
         const x = inputChannel[i];
@@ -123,21 +128,21 @@ class FilterProcessor extends AudioWorkletProcessor {
   static get parameterDescriptors() {
     return [
       {
-        name: 'frequency',
+        name: "frequency",
         defaultValue: 1000,
         minValue: 20,
         maxValue: 20000,
-        automationRate: 'a-rate'
+        automationRate: "a-rate",
       },
       {
-        name: 'q',
+        name: "q",
         defaultValue: 1.0,
         minValue: 0.1,
         maxValue: 30,
-        automationRate: 'a-rate'
-      }
+        automationRate: "a-rate",
+      },
     ];
   }
 }
 
-registerProcessor('filter-processor', FilterProcessor);
+registerProcessor("filter-processor", FilterProcessor);

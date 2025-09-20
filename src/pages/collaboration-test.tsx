@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { ReactFlowProvider } from "reactflow";
 import { FlowEditor } from "../components/FlowEditor";
 import { useCollaboration } from "../hooks/useCollaboration";
 
@@ -196,12 +197,14 @@ export default function CollaborationTestPage() {
 
       {/* Flow Editor */}
       <div className="h-screen">
-        <FlowEditor
-          roomId={roomId}
-          userId={userId}
-          userName={userName}
-          enableCollaboration={enableCollaboration}
-        />
+        <ReactFlowProvider>
+          <FlowEditor
+            roomId={roomId}
+            userId={userId}
+            userName={userName}
+            enableCollaboration={enableCollaboration}
+          />
+        </ReactFlowProvider>
       </div>
     </div>
   );

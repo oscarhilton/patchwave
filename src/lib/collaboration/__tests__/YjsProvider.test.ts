@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { YjsProvider } from "../YjsProvider";
 
-// Mock Yjs
+// Create mock objects
 const mockDoc = {
   getArray: vi.fn(() => ({
     observe: vi.fn(),
@@ -58,7 +58,13 @@ describe("YjsProvider", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    // Reset the singleton instance
+    (YjsProvider as any).instance = undefined;
     yjsProvider = YjsProvider.getInstance();
+
+    // Reset the provider and awareness to null
+    (yjsProvider as any).provider = null;
+    (yjsProvider as any).awareness = null;
   });
 
   describe("getInstance", () => {
@@ -110,15 +116,20 @@ describe("YjsProvider", () => {
         enableOffline: true,
       };
 
-      // Mock a connection error
-      mockWebsocketProvider.on.mockImplementation((event, callback) => {
-        if (event === "connection-error") {
-          setTimeout(() => callback(new Error("Connection failed")), 0);
-        }
+      // Mock a connection error by making the provider creation throw
+      const { WebsocketProvider } = await import("y-websocket");
+      const originalWebsocketProvider = vi.mocked(WebsocketProvider);
+      vi.mocked(WebsocketProvider).mockImplementationOnce(() => {
+        throw new Error("Connection failed");
       });
 
       await expect(yjsProvider.initialize(config)).rejects.toThrow(
         "Connection failed"
+      );
+
+      // Restore the original mock
+      vi.mocked(WebsocketProvider).mockImplementation(
+        originalWebsocketProvider
       );
     });
   });

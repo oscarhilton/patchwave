@@ -168,14 +168,25 @@ export function NodeLibrary() {
   });
 
   const onDragStart = (event: React.DragEvent, template: NodeTemplate) => {
+    console.log("🚀 Drag started for template:", template);
+    
+    const templateData = JSON.stringify(template);
+    console.log("📦 Template data to transfer:", templateData);
+    
     event.dataTransfer.setData(
       "application/reactflow",
-      JSON.stringify(template)
+      templateData
     );
     event.dataTransfer.effectAllowed = "move";
+    
+    console.log("✅ Drag data set, effectAllowed set to 'move'");
+    console.log("🔍 DataTransfer types:", event.dataTransfer.types);
+    console.log("🔍 DataTransfer effectAllowed:", event.dataTransfer.effectAllowed);
   };
 
   const onDoubleClick = (template: NodeTemplate) => {
+    console.log("🖱️ Double-click on template:", template);
+    
     const newNode: Node = {
       id: `${template.type}_${Date.now()}`,
       type: template.type,
@@ -186,7 +197,10 @@ export function NodeLibrary() {
         parameters: template.defaultData,
       },
     };
+    
+    console.log("🆕 New node from double-click:", newNode);
     addNode(newNode);
+    console.log("✅ Node added via double-click");
   };
 
   return (

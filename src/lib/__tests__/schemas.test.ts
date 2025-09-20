@@ -1,4 +1,4 @@
-import { describe, it, expect } from "@jest/globals";
+import { describe, it, expect } from "vitest";
 import { createUserSchema } from "../schemas/user";
 import { createGraphSchema } from "../schemas/graph";
 import { createNodeSchema } from "../schemas/node";

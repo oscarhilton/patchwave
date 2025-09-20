@@ -14,7 +14,7 @@ async function main() {
       username: "alice",
       displayName: "Alice Johnson",
       avatarUrl: "https://api.dicebear.com/7.x/avataaars/svg?seed=alice",
-      preferences: {
+      preferences: JSON.stringify({
         theme: "dark",
         language: "en",
         defaultBPM: 120,
@@ -29,14 +29,14 @@ async function main() {
           collaboration: true,
           exports: true,
         },
-      },
-      subscription: {
+      }),
+      subscription: JSON.stringify({
         plan: "pro",
         status: "active",
         currentPeriodStart: new Date(),
         currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
         cancelAtPeriodEnd: false,
-      },
+      }),
       lastLoginAt: new Date(),
     },
   });
@@ -49,7 +49,7 @@ async function main() {
       username: "bob",
       displayName: "Bob Smith",
       avatarUrl: "https://api.dicebear.com/7.x/avataaars/svg?seed=bob",
-      preferences: {
+      preferences: JSON.stringify({
         theme: "light",
         language: "en",
         defaultBPM: 140,
@@ -64,14 +64,14 @@ async function main() {
           collaboration: true,
           exports: false,
         },
-      },
-      subscription: {
+      }),
+      subscription: JSON.stringify({
         plan: "free",
         status: "active",
         currentPeriodStart: new Date(),
         currentPeriodEnd: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // 1 year from now
         cancelAtPeriodEnd: false,
-      },
+      }),
       lastLoginAt: new Date(),
     },
   });
@@ -84,10 +84,10 @@ async function main() {
   // Create sample graphs
   const graph1 = await prisma.graph.create({
     data: {
-      ownerId: user1.id,
-      title: "Ambient Soundscape",
+      userId: user1.id,
+      name: "Ambient Soundscape",
       description: "A peaceful ambient composition with evolving textures",
-      nodes: [
+      nodes: JSON.stringify([
         {
           id: "node-1",
           type: "oscillator",
@@ -166,8 +166,8 @@ async function main() {
             tags: ["output", "speaker"],
           },
         },
-      ],
-      edges: [
+      ]),
+      edges: JSON.stringify([
         {
           id: "edge-1",
           source: "node-1",
@@ -225,33 +225,26 @@ async function main() {
             animated: false,
           },
         },
-      ],
-      meta: {
+      ]),
+      isPublic: true,
+      tags: JSON.stringify(["ambient", "experimental", "peaceful"]),
+      meta: JSON.stringify({
         bpm: 60,
         transportState: "stopped",
         timeSignature: [4, 4],
         key: "C",
         scale: "major",
-        isPublic: true,
-        tags: ["ambient", "experimental", "peaceful"],
         thumbnail: "https://api.dicebear.com/7.x/shapes/svg?seed=ambient",
-      },
-      permissions: {
-        ownerId: user1.id,
-        collaborators: [],
-        isPublic: true,
-        allowCopy: true,
-        allowExport: true,
-      },
+      }),
     },
   });
 
   const graph2 = await prisma.graph.create({
     data: {
-      ownerId: user2.id,
-      title: "Drum Machine Beat",
+      userId: user2.id,
+      name: "Drum Machine Beat",
       description: "A classic 4/4 drum pattern with kick, snare, and hi-hats",
-      nodes: [
+      nodes: JSON.stringify([
         {
           id: "node-1",
           type: "sequencer",
@@ -348,8 +341,8 @@ async function main() {
             tags: ["output", "speaker"],
           },
         },
-      ],
-      edges: [
+      ]),
+      edges: JSON.stringify([
         {
           id: "edge-1",
           source: "node-1",
@@ -426,37 +419,23 @@ async function main() {
             animated: false,
           },
         },
-      ],
-      meta: {
+      ]),
+      isPublic: false,
+      tags: JSON.stringify(["drum", "beat", "electronic"]),
+      meta: JSON.stringify({
         bpm: 120,
         transportState: "stopped",
         timeSignature: [4, 4],
         key: "C",
         scale: "major",
-        isPublic: false,
-        tags: ["drum", "beat", "electronic"],
         thumbnail: "https://api.dicebear.com/7.x/shapes/svg?seed=drum",
-      },
-      permissions: {
-        ownerId: user2.id,
-        collaborators: [
-          {
-            userId: user1.id,
-            role: "editor",
-            addedAt: new Date(),
-            addedBy: user2.id,
-          },
-        ],
-        isPublic: false,
-        allowCopy: true,
-        allowExport: true,
-      },
+      }),
     },
   });
 
   console.log("✅ Created graphs:", {
-    graph1: graph1.title,
-    graph2: graph2.title,
+    graph1: graph1.name,
+    graph2: graph2.name,
   });
 
   // Create collaboration relationship
@@ -474,31 +453,41 @@ async function main() {
   // Create sample assets
   const asset1 = await prisma.asset.create({
     data: {
-      ownerId: user1.id,
-      filename: "ambient-pad.wav",
-      contentType: "audio/wav",
-      sizeBytes: BigInt(2048000), // 2MB
-      s3Key: "users/alice/assets/ambient-pad.wav",
-      s3Bucket: "patchwave-uploads",
-      isPublic: false,
+      userId: user1.id,
+      name: "ambient-pad.wav",
+      type: "audio",
+      mimeType: "audio/wav",
+      size: 2048000, // 2MB
+      url: "https://patchwave-uploads.s3.amazonaws.com/users/alice/assets/ambient-pad.wav",
+      metadata: JSON.stringify({
+        duration: 120.5,
+        sampleRate: 44100,
+        bitDepth: 16,
+        channels: 2,
+      }),
     },
   });
 
   const asset2 = await prisma.asset.create({
     data: {
-      ownerId: user2.id,
-      filename: "kick-drum.wav",
-      contentType: "audio/wav",
-      sizeBytes: BigInt(512000), // 512KB
-      s3Key: "users/bob/assets/kick-drum.wav",
-      s3Bucket: "patchwave-uploads",
-      isPublic: true,
+      userId: user2.id,
+      name: "kick-drum.wav",
+      type: "audio",
+      mimeType: "audio/wav",
+      size: 512000, // 512KB
+      url: "https://patchwave-uploads.s3.amazonaws.com/users/bob/assets/kick-drum.wav",
+      metadata: JSON.stringify({
+        duration: 2.1,
+        sampleRate: 44100,
+        bitDepth: 16,
+        channels: 1,
+      }),
     },
   });
 
   console.log("✅ Created assets:", {
-    asset1: asset1.filename,
-    asset2: asset2.filename,
+    asset1: asset1.name,
+    asset2: asset2.name,
   });
 
   // Create sample export jobs

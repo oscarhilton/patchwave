@@ -31,6 +31,9 @@ export * from "./layout";
 export * from "./providers/trpc-provider";
 export * from "./providers/session-provider";
 
+// Audio Components
+export * from "./audio";
+
 // Feature Components
 export * from "./AudioVisualization";
 export * from "./CollaborationToolbar";

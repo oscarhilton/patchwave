@@ -12,7 +12,9 @@ export const withRateLimit = (tier: RateLimitTier = RateLimitTier.PUBLIC) => {
   return (handler: (req: NextRequest) => Promise<NextResponse>) => {
     return async (req: NextRequest): Promise<NextResponse> => {
       const identifier =
-        req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "anonymous";
+        req.headers.get("x-forwarded-for") ||
+        req.headers.get("x-real-ip") ||
+        "anonymous";
       const rateLimitMiddleware = createRateLimitMiddleware(tier);
 
       try {
@@ -61,7 +63,10 @@ export const withRateLimit = (tier: RateLimitTier = RateLimitTier.PUBLIC) => {
 export const withIPRateLimit = (tier: RateLimitTier = RateLimitTier.PUBLIC) => {
   return (handler: (req: NextRequest) => Promise<NextResponse>) => {
     return async (req: NextRequest): Promise<NextResponse> => {
-      const ip = req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "unknown";
+      const ip =
+        req.headers.get("x-forwarded-for") ||
+        req.headers.get("x-real-ip") ||
+        "unknown";
       const identifier = `ip:${ip}`;
       const rateLimitMiddleware = createRateLimitMiddleware(tier);
 

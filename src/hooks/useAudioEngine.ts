@@ -1,11 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AudioEngine, AudioNodeConfig } from "../lib/audio/AudioEngine";
+
+// Global flag to prevent multiple initializations
+let globalAudioEngineInitialized = false;
 import {
   AudioVisualizer,
   VisualizationConfig,
 } from "../lib/audio/AudioVisualizer";
 import { AudioParameter } from "../lib/audio/BaseAudioProcessor";
-import { TransportManager, TransportState } from "../lib/audio/TransportManager";
+import {
+  TransportManager,
+  TransportState,
+} from "../lib/audio/TransportManager";
 import { Node, Edge } from "reactflow";
 
 export interface UseAudioEngineOptions {
@@ -15,7 +21,11 @@ export interface UseAudioEngineOptions {
 }
 
 export function useAudioEngine(options: UseAudioEngineOptions = {}) {
-  const { autoInitialize = true, visualizationConfig, onTransportChange } = options;
+  const {
+    autoInitialize = true,
+    visualizationConfig,
+    onTransportChange,
+  } = options;
 
   const audioEngineRef = useRef<AudioEngine | null>(null);
   const visualizerRef = useRef<AudioVisualizer | null>(null);
@@ -24,25 +34,49 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}) {
   const [isContextSuspended, setIsContextSuspended] = useState(false);
   const [latency, setLatency] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [transportState, setTransportState] = useState<TransportState | null>(null);
+  const [transportState, setTransportState] = useState<TransportState | null>(
+    null
+  );
 
   // Initialize audio engine
   useEffect(() => {
-    if (!autoInitialize) return;
+    if (!autoInitialize) {
+      console.log("Audio engine auto-initialization disabled");
+      return;
+    }
+
+    // Prevent multiple initializations
+    if (isInitialized || globalAudioEngineInitialized) {
+      return;
+    }
+
+    console.log("Starting audio engine initialization...");
 
     const initializeAudio = async () => {
       try {
+        console.log("Getting AudioEngine instance...");
         const audioEngine = AudioEngine.getInstance();
+
+        console.log("Initializing AudioEngine...");
         await audioEngine.initialize();
+
         audioEngineRef.current = audioEngine;
         setIsInitialized(true);
+        globalAudioEngineInitialized = true;
         setError(null);
 
         // Update latency
         setLatency(audioEngine.getLatency());
 
         // Check if context is suspended
-        setIsContextSuspended(audioEngine.isContextSuspended());
+        const isSuspended = audioEngine.isContextSuspended();
+        setIsContextSuspended(isSuspended);
+
+        if (isSuspended) {
+          console.log(
+            "AudioContext is suspended - user interaction required to resume"
+          );
+        }
 
         console.log("Audio engine initialized successfully");
       } catch (err) {
@@ -52,7 +86,7 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}) {
     };
 
     initializeAudio();
-  }, [autoInitialize]);
+  }, [autoInitialize, isInitialized]);
 
   // Initialize visualizer if config provided
   useEffect(() => {
@@ -269,92 +303,128 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}) {
   };
 
   // Sync React Flow nodes with audio engine
-  const syncNodes = async (nodes: Node[]): Promise<void> => {
-    if (!audioEngineRef.current) return;
+  const syncNodes = useCallback(
+    async (nodes: Node[]): Promise<void> => {
+      if (!audioEngineRef.current) return;
 
-    try {
-      // Get current audio nodes
-      const currentAudioNodes = audioEngineRef.current.getAudioNodes();
+      try {
+        // Get current audio nodes
+        const currentAudioNodes = audioEngineRef.current.getAudioNodes();
 
-      // Find nodes to add
-      const nodesToAdd = nodes.filter(
-        node =>
-          !currentAudioNodes.has(node.id) &&
-          ["oscillator", "gain", "filter", "output"].includes(
-            node.type as string
-          )
-      );
+        // Find nodes to add
+        const nodesToAdd = nodes.filter(
+          node =>
+            !currentAudioNodes.has(node.id) &&
+            ["oscillator", "gain", "filter", "output"].includes(
+              node.type as string
+            )
+        );
 
-      // Find nodes to remove
-      const nodesToRemove = Array.from(currentAudioNodes.keys()).filter(
-        nodeId => !nodes.some(node => node.id === nodeId)
-      );
+        // Find nodes to remove
+        const nodesToRemove = Array.from(currentAudioNodes.keys()).filter(
+          nodeId => !nodes.some(node => node.id === nodeId)
+        );
 
-      // Add new nodes
-      for (const node of nodesToAdd) {
-        await createAudioNode(node);
+        // Early return if no changes
+        if (nodesToAdd.length === 0 && nodesToRemove.length === 0) {
+          return;
+        }
+
+        // Add new nodes
+        for (const node of nodesToAdd) {
+          await createAudioNode(node);
+        }
+
+        // Remove deleted nodes
+        for (const nodeId of nodesToRemove) {
+          await removeAudioNode(nodeId);
+        }
+
+        // Only log when there are actual changes
+        if (process.env.NODE_ENV === "development") {
+          console.log(
+            `Synced ${nodesToAdd.length} new nodes, removed ${nodesToRemove.length} nodes`
+          );
+        }
+      } catch (err) {
+        console.error("Failed to sync nodes:", err);
+        throw err;
       }
-
-      // Remove deleted nodes
-      for (const nodeId of nodesToRemove) {
-        await removeAudioNode(nodeId);
-      }
-
-      console.log(
-        `Synced ${nodesToAdd.length} new nodes, removed ${nodesToRemove.length} nodes`
-      );
-    } catch (err) {
-      console.error("Failed to sync nodes:", err);
-      throw err;
-    }
-  };
+    },
+    [createAudioNode, removeAudioNode]
+  );
 
   // Sync React Flow edges with audio engine
-  const syncEdges = async (edges: Edge[]): Promise<void> => {
-    if (!audioEngineRef.current) return;
+  const syncEdges = useCallback(
+    async (edges: Edge[]): Promise<void> => {
+      if (!audioEngineRef.current) return;
 
-    try {
-      // Get current connections
-      const currentConnections = audioEngineRef.current.getConnections();
+      try {
+        // Get current connections
+        const currentConnections = audioEngineRef.current.getConnections();
 
-      // Find edges to add
-      const edgesToAdd = edges.filter(
-        edge =>
-          !currentConnections.some(
-            conn =>
-              conn.sourceNodeId === edge.source &&
-              conn.targetNodeId === edge.target
-          )
-      );
+        console.log("🔗 syncEdges: React Flow edges:", edges);
+        console.log(
+          "🔗 syncEdges: Current audio connections:",
+          currentConnections
+        );
 
-      // Find edges to remove
-      const edgesToRemove = currentConnections.filter(
-        conn =>
-          !edges.some(
-            edge =>
-              edge.source === conn.sourceNodeId &&
-              edge.target === conn.targetNodeId
-          )
-      );
+        // Find edges to add
+        const edgesToAdd = edges.filter(
+          edge =>
+            !currentConnections.some(
+              conn =>
+                conn.sourceNodeId === edge.source &&
+                conn.targetNodeId === edge.target
+            )
+        );
 
-      // Add new connections
-      for (const edge of edgesToAdd) {
-        await connectAudioNodes(edge.source, edge.target);
+        // Find edges to remove
+        const edgesToRemove = currentConnections.filter(
+          conn =>
+            !edges.some(
+              edge =>
+                edge.source === conn.sourceNodeId &&
+                edge.target === conn.targetNodeId
+            )
+        );
+
+        console.log("🔗 syncEdges: Edges to add:", edgesToAdd);
+        console.log("🔗 syncEdges: Edges to remove:", edgesToRemove);
+
+        // Early return if no changes
+        if (edgesToAdd.length === 0 && edgesToRemove.length === 0) {
+          console.log("🔗 syncEdges: No changes needed");
+          return;
+        }
+
+        // Add new connections
+        for (const edge of edgesToAdd) {
+          console.log(
+            `🔗 syncEdges: Connecting ${edge.source} -> ${edge.target}`
+          );
+          await connectAudioNodes(edge.source, edge.target);
+        }
+
+        // Remove deleted connections
+        for (const connection of edgesToRemove) {
+          console.log(`🔗 syncEdges: Disconnecting ${connection.id}`);
+          await disconnectAudioNodes(connection.id);
+        }
+
+        // Only log when there are actual changes
+        if (process.env.NODE_ENV === "development") {
+          console.log(
+            `Synced ${edgesToAdd.length} new edges, removed ${edgesToRemove.length} edges`
+          );
+        }
+      } catch (err) {
+        console.error("Failed to sync edges:", err);
+        throw err;
       }
-
-      // Remove deleted connections
-      for (const connection of edgesToRemove) {
-        await disconnectAudioNodes(connection.id);
-      }
-
-      console.log(
-        `Synced ${edgesToAdd.length} new edges, removed ${edgesToRemove.length} edges`
-      );
-    } catch (err) {
-      console.error("Failed to sync edges:", err);
-      throw err;
-    }
-  };
+    },
+    [connectAudioNodes, disconnectAudioNodes]
+  );
 
   // Cleanup on unmount
   useEffect(() => {
@@ -395,10 +465,11 @@ export function useAudioEngine(options: UseAudioEngineOptions = {}) {
     record: () => audioEngineRef.current?.record(),
     setBPM: (bpm: number) => audioEngineRef.current?.setBPM(bpm),
     getBPM: () => audioEngineRef.current?.getBPM() || 120,
-    setTimeSignature: (numerator: number, denominator: number) => 
+    setTimeSignature: (numerator: number, denominator: number) =>
       audioEngineRef.current?.setTimeSignature(numerator, denominator),
-    getTimeSignature: () => audioEngineRef.current?.getTimeSignature() || [4, 4],
-    setLoopPoints: (start: number, end: number) => 
+    getTimeSignature: () =>
+      audioEngineRef.current?.getTimeSignature() || [4, 4],
+    setLoopPoints: (start: number, end: number) =>
       audioEngineRef.current?.setLoopPoints(start, end),
     toggleLoop: () => audioEngineRef.current?.toggleLoop(),
     toggleMetronome: () => audioEngineRef.current?.toggleMetronome(),

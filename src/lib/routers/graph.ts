@@ -16,14 +16,14 @@ export const graphRouter = router({
       try {
         const graph = await prisma.graph.create({
           data: {
-            ownerId: ctx.user!.id,
+            userId: ctx.user!.id,
             name: input.name,
             description: input.description || null,
             isPublic: input.isPublic,
-            nodes: [],
-            edges: [],
-            meta: {},
-            tags: [],
+            nodes: "[]",
+            edges: "[]",
+            meta: "{}",
+            tags: "[]",
           },
         });
 
@@ -32,7 +32,7 @@ export const graphRouter = router({
           name: graph.name,
           description: graph.description,
           isPublic: graph.isPublic,
-          ownerId: graph.ownerId,
+          userId: graph.userId,
           nodes: graph.nodes,
           edges: graph.edges,
           meta: graph.meta,
@@ -89,7 +89,7 @@ export const graphRouter = router({
 
         // Check if user has access to the graph
         const hasAccess =
-          graph.ownerId === ctx.user!.id ||
+          graph.userId === ctx.user!.id ||
           graph.isPublic ||
           graph.collaborators.some(collab => collab.userId === ctx.user!.id) ||
           ctx.user!.role === "admin";
@@ -106,7 +106,7 @@ export const graphRouter = router({
           name: graph.name,
           description: graph.description,
           isPublic: graph.isPublic,
-          ownerId: graph.ownerId,
+          userId: graph.userId,
           nodes: graph.nodes,
           edges: graph.edges,
           meta: graph.meta,
@@ -155,7 +155,7 @@ export const graphRouter = router({
 
         // Check if user owns the graph or is a collaborator with edit permissions
         const canEdit =
-          existingGraph.ownerId === ctx.user!.id ||
+          existingGraph.userId === ctx.user!.id ||
           existingGraph.collaborators.some(
             collab =>
               collab.userId === ctx.user!.id &&
@@ -188,7 +188,7 @@ export const graphRouter = router({
           name: updatedGraph.name,
           description: updatedGraph.description,
           isPublic: updatedGraph.isPublic,
-          ownerId: updatedGraph.ownerId,
+          userId: updatedGraph.userId,
           nodes: updatedGraph.nodes,
           edges: updatedGraph.edges,
           meta: updatedGraph.meta,
@@ -227,7 +227,7 @@ export const graphRouter = router({
 
         // Check if user owns the graph or is admin
         const canDelete =
-          existingGraph.ownerId === ctx.user!.id || ctx.user!.role === "admin";
+          existingGraph.userId === ctx.user!.id || ctx.user!.role === "admin";
 
         if (!canDelete) {
           throw new TRPCError({
@@ -264,7 +264,7 @@ export const graphRouter = router({
         // Build where clause for filtering
         const whereClause = {
           OR: [
-            { ownerId: ctx.user!.id }, // User's own graphs
+            { userId: ctx.user!.id }, // User's own graphs
             { isPublic: true }, // Public graphs
             {
               collaborators: {
@@ -324,7 +324,7 @@ export const graphRouter = router({
             name: graph.name,
             description: graph.description,
             isPublic: graph.isPublic,
-            ownerId: graph.ownerId,
+            userId: graph.userId,
             nodes: graph.nodes,
             edges: graph.edges,
             meta: graph.meta,

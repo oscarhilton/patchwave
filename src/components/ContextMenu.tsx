@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { cn } from "../lib/utils";
 import { useFlowStore } from "../lib/stores/flow-store";
+import { Node } from "reactflow";
 
 interface ContextMenuProps {
   x: number;
@@ -10,6 +11,7 @@ interface ContextMenuProps {
   onClose: () => void;
   nodeId?: string;
   edgeId?: string;
+  onAddNode?: (position: { x: number; y: number }, nodeType: string) => void;
 }
 
 export function ContextMenu({
@@ -18,6 +20,7 @@ export function ContextMenu({
   onClose,
   nodeId,
   edgeId,
+  onAddNode,
 }: ContextMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
   const {
@@ -81,6 +84,22 @@ export function ContextMenu({
     onClose();
   };
 
+  const handleAddNode = (nodeType: string) => {
+    if (onAddNode) {
+      onAddNode({ x, y }, nodeType);
+    }
+    onClose();
+  };
+
+  // Node templates for quick adding
+  const nodeTemplates = [
+    { type: "oscillator", label: "Oscillator", icon: "🎵" },
+    { type: "gain", label: "Gain", icon: "🔊" },
+    { type: "filter", label: "Filter", icon: "🎛️" },
+    { type: "output", label: "Output", icon: "🔌" },
+    { type: "visual", label: "Visual", icon: "🎨" },
+  ];
+
   const menuItems = [];
 
   if (nodeId) {
@@ -111,7 +130,22 @@ export function ContextMenu({
         { label: "Clear Selection", onClick: handleClearSelection }
       );
     } else {
+      // Canvas context menu - add node options
+      menuItems.push({
+        label: "Add Node",
+        disabled: true,
+        className: "font-semibold text-gray-700",
+      });
+
+      nodeTemplates.forEach(template => {
+        menuItems.push({
+          label: `${template.icon} ${template.label}`,
+          onClick: () => handleAddNode(template.type),
+        });
+      });
+
       menuItems.push(
+        { label: "─", disabled: true, className: "text-gray-300" },
         { label: "Paste", onClick: () => {}, disabled: true },
         { label: "Select All", onClick: () => {} }
       );

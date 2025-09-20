@@ -1,8 +1,7 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
-import { trpc, trpcClient } from "@/lib/trpc-client";
+import { useState, useEffect } from "react";
 
 export function TRPCProvider({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -29,10 +28,24 @@ export function TRPCProvider({ children }: { children: React.ReactNode }) {
       })
   );
 
+  const [trpc, setTrpc] = useState<any>(null);
+
+  useEffect(() => {
+    // Dynamic import to avoid issues with Fast Refresh
+    import("@/lib/trpc-client").then(({ trpc }) => {
+      setTrpc(trpc);
+    });
+  }, []);
+
+  if (!trpc) {
+    return (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+  }
+
   return (
-    <trpc.Provider client={trpcClient} queryClient={queryClient}>
+    <trpc.Provider queryClient={queryClient}>
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     </trpc.Provider>
   );
 }
-

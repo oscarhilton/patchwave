@@ -1,9 +1,9 @@
-import { describe, it, expect, beforeEach, afterEach } from "@jest/globals";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { createMocks } from "node-mocks-http";
 import { NextRequest } from "next/server";
 
 // Mock the database
-jest.mock("@/lib/prisma", () => ({
+vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: {
       findUnique: jest.fn(),
@@ -33,17 +33,17 @@ jest.mock("@/lib/prisma", () => ({
 }));
 
 // Mock authentication
-jest.mock("@/lib/auth", () => ({
+vi.mock("@/lib/auth", () => ({
   getServerSession: jest.fn(),
 }));
 
 describe("API Integration Tests", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
   });
 
   describe("Authentication API", () => {

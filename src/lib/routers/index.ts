@@ -4,6 +4,7 @@ import { graphRouter } from "./graph";
 import { nodeRouter } from "./node";
 import { edgeRouter } from "./edge";
 import { assetRouter } from "./asset";
+import { projectRouter } from "./project";
 
 export const appRouter = router({
   user: userRouter,
@@ -11,6 +12,7 @@ export const appRouter = router({
   node: nodeRouter,
   edge: edgeRouter,
   asset: assetRouter,
+  project: projectRouter,
 });
 
 export type AppRouter = typeof appRouter;

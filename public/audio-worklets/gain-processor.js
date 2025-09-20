@@ -3,17 +3,17 @@ class GainProcessor extends AudioWorkletProcessor {
     super();
     this.gain = 1.0;
     this.mute = false;
-    this.port.onmessage = (event) => {
+    this.port.onmessage = event => {
       this.handleMessage(event.data);
     };
   }
 
   handleMessage(message) {
     switch (message.type) {
-      case 'parameter':
-        if (message.parameter === 'gain') {
+      case "parameter":
+        if (message.parameter === "gain") {
           this.gain = message.value;
-        } else if (message.parameter === 'mute') {
+        } else if (message.parameter === "mute") {
           this.mute = message.value;
         }
         break;
@@ -56,21 +56,21 @@ class GainProcessor extends AudioWorkletProcessor {
   static get parameterDescriptors() {
     return [
       {
-        name: 'gain',
+        name: "gain",
         defaultValue: 1.0,
         minValue: 0,
         maxValue: 2.0,
-        automationRate: 'a-rate'
+        automationRate: "a-rate",
       },
       {
-        name: 'mute',
+        name: "mute",
         defaultValue: 0,
         minValue: 0,
         maxValue: 1,
-        automationRate: 'k-rate'
-      }
+        automationRate: "k-rate",
+      },
     ];
   }
 }
 
-registerProcessor('gain-processor', GainProcessor);
+registerProcessor("gain-processor", GainProcessor);

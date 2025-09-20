@@ -2,6 +2,10 @@ import * as Y from "yjs";
 import { WebsocketProvider } from "y-websocket";
 import { IndexeddbPersistence } from "y-indexeddb";
 
+// Throttle WebSocket connection error logging
+let lastConnectionErrorLog = 0;
+const CONNECTION_ERROR_THROTTLE_MS = 5000; // 5 seconds
+
 export interface CollaborationConfig {
   roomId: string;
   userId: string;
@@ -67,23 +71,46 @@ export class YjsProvider {
         this.doc,
         {
           connect: true,
-          awareness: {
-            user: {
-              name: config.userName,
-              color: config.userColor,
-            },
-          },
         }
       );
 
       // Set up awareness
       this.awareness = this.provider.awareness;
 
+      // Verify awareness is available
+      if (!this.awareness) {
+        console.warn(
+          "Provider awareness is not available immediately after initialization"
+        );
+      }
+
       // Set up connection event handlers
       this.setupConnectionHandlers();
 
-      // Set up awareness event handlers
-      this.setupAwarenessHandlers();
+      // Set up awareness event handlers with a small delay to ensure provider is ready
+      setTimeout(() => {
+        this.setupAwarenessHandlers();
+      }, 100);
+
+      // Set user information in awareness
+      if (
+        this.awareness &&
+        typeof this.awareness.setLocalStateField === "function"
+      ) {
+        this.awareness.setLocalStateField("user", {
+          name: config.userName,
+          color: config.userColor,
+        });
+      }
+
+      // Retry awareness setup if not successful initially
+      setTimeout(() => {
+        if (!this.awareness || typeof this.awareness.on !== "function") {
+          console.log("Retrying awareness setup...");
+          this.awareness = this.provider.awareness;
+          this.setupAwarenessHandlers();
+        }
+      }, 1000);
 
       console.log("YjsProvider initialized successfully");
     } catch (error) {
@@ -96,12 +123,27 @@ export class YjsProvider {
     if (!this.provider) return;
 
     this.provider.on("status", (event: any) => {
+      const wasConnected = this.isConnected;
       this.isConnected = event.status === "connected";
-      console.log("Connection status:", event.status);
+
+      // Only log status changes, not every status update
+      if (wasConnected !== this.isConnected) {
+        console.log("Connection status:", event.status);
+      }
     });
 
     this.provider.on("connection-error", (error: any) => {
-      console.error("Connection error:", error);
+      // Only log connection errors in development mode and throttle the logging
+      if (process.env.NODE_ENV === "development") {
+        const now = Date.now();
+        if (now - lastConnectionErrorLog > CONNECTION_ERROR_THROTTLE_MS) {
+          console.warn(
+            "WebSocket connection error (server may not be running):",
+            error
+          );
+          lastConnectionErrorLog = now;
+        }
+      }
     });
 
     this.provider.on("connection-close", (event: any) => {
@@ -116,7 +158,20 @@ export class YjsProvider {
   }
 
   private setupAwarenessHandlers(): void {
-    if (!this.awareness) return;
+    if (!this.awareness) {
+      console.warn(
+        "Awareness not available, skipping awareness handlers setup"
+      );
+      return;
+    }
+
+    // Check if awareness has the 'on' method
+    if (typeof this.awareness.on !== "function") {
+      console.warn(
+        "Awareness object does not have 'on' method, skipping awareness handlers setup"
+      );
+      return;
+    }
 
     this.awareness.on("change", () => {
       this.notifyPresenceCallbacks();
@@ -176,7 +231,15 @@ export class YjsProvider {
   }
 
   public setCursor(x: number, y: number): void {
-    if (!this.awareness) return;
+    if (!this.awareness) {
+      console.warn("Awareness not available, cannot set cursor");
+      return;
+    }
+
+    if (typeof this.awareness.setLocalStateField !== "function") {
+      console.warn("Awareness does not have setLocalStateField method");
+      return;
+    }
 
     this.awareness.setLocalStateField("cursor", { x, y });
   }
@@ -185,13 +248,29 @@ export class YjsProvider {
     start: { x: number; y: number },
     end: { x: number; y: number }
   ): void {
-    if (!this.awareness) return;
+    if (!this.awareness) {
+      console.warn("Awareness not available, cannot set selection");
+      return;
+    }
+
+    if (typeof this.awareness.setLocalStateField !== "function") {
+      console.warn("Awareness does not have setLocalStateField method");
+      return;
+    }
 
     this.awareness.setLocalStateField("selection", { start, end });
   }
 
   public clearSelection(): void {
-    if (!this.awareness) return;
+    if (!this.awareness) {
+      console.warn("Awareness not available, cannot clear selection");
+      return;
+    }
+
+    if (typeof this.awareness.setLocalStateField !== "function") {
+      console.warn("Awareness does not have setLocalStateField method");
+      return;
+    }
 
     this.awareness.setLocalStateField("selection", null);
   }

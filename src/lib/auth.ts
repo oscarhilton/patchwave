@@ -122,7 +122,7 @@ export const authOptions: NextAuthOptions = {
       }
 
       // For OAuth providers, create or update user
-      if (account?.provider && profile) {
+      if (account?.provider) {
         try {
           const existingUser = await prisma.user.findUnique({
             where: { email: user.email! },
@@ -135,8 +135,8 @@ export const authOptions: NextAuthOptions = {
                 email: user.email!,
                 username: user.email?.split("@")[0] || "user",
                 displayName: user.name || user.email?.split("@")[0] || "User",
-                avatarUrl: user.image,
-                preferences: {
+                avatarUrl: user.image || null,
+                preferences: JSON.stringify({
                   theme: "dark",
                   language: "en",
                   defaultBPM: 120,
@@ -151,8 +151,8 @@ export const authOptions: NextAuthOptions = {
                     collaboration: true,
                     exports: true,
                   },
-                },
-                subscription: {
+                }),
+                subscription: JSON.stringify({
                   plan: "free",
                   status: "active",
                   currentPeriodStart: new Date(),
@@ -160,7 +160,7 @@ export const authOptions: NextAuthOptions = {
                     Date.now() + 365 * 24 * 60 * 60 * 1000
                   ),
                   cancelAtPeriodEnd: false,
-                },
+                }),
                 lastLoginAt: new Date(),
               },
             });
@@ -184,7 +184,7 @@ export const authOptions: NextAuthOptions = {
   },
   pages: config.auth.pages,
   events: {
-    async signIn({ user, account, isNewUser }) {
+    async signIn({ user, isNewUser }) {
       console.log("User signed in:", { user: user.email, isNewUser });
     },
     async signOut({ session }) {

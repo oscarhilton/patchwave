@@ -45,12 +45,12 @@ const createMockResponse = (status: number = 200, body?: any) => {
 describe("Rate Limiting Middleware", () => {
   beforeEach(() => {
     // Clear any rate limiting state between tests
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe("withRateLimit", () => {
     it("should allow requests within limit", async () => {
-      const handler = jest.fn().mockResolvedValue(createMockResponse());
+      const handler = vi.fn().mockResolvedValue(createMockResponse());
       const wrappedHandler = withRateLimit(RateLimitTier.PUBLIC)(handler);
 
       const req = createMockRequest("127.0.0.1");
@@ -61,7 +61,7 @@ describe("Rate Limiting Middleware", () => {
     });
 
     it("should block requests when rate limit exceeded", async () => {
-      const handler = jest.fn().mockResolvedValue(createMockResponse());
+      const handler = vi.fn().mockResolvedValue(createMockResponse());
       const wrappedHandler = withRateLimit(RateLimitTier.PUBLIC)(handler);
 
       const req = createMockRequest("127.0.0.1");
@@ -80,7 +80,7 @@ describe("Rate Limiting Middleware", () => {
     });
 
     it("should include rate limit headers in response", async () => {
-      const handler = jest.fn().mockResolvedValue(createMockResponse());
+      const handler = vi.fn().mockResolvedValue(createMockResponse());
       const wrappedHandler = withRateLimit(RateLimitTier.PUBLIC)(handler);
 
       const req = createMockRequest("127.0.0.1");
@@ -92,13 +92,13 @@ describe("Rate Limiting Middleware", () => {
     });
 
     it("should handle handler errors gracefully", async () => {
-      const handler = jest.fn().mockRejectedValue(new Error("Handler error"));
+      const handler = vi.fn().mockRejectedValue(new Error("Handler error"));
       const wrappedHandler = withRateLimit(RateLimitTier.PUBLIC)(handler);
 
-      // Use a different IP to avoid rate limiting from previous tests
-      const req = createMockRequest("192.168.1.100");
+      // Use a unique IP to avoid rate limiting from previous tests
+      const req = createMockRequest("192.168.1.999");
 
-      // Should call handler and let handler errors propagate
+      // The handler should be called and the error should propagate
       await expect(wrappedHandler(req)).rejects.toThrow("Handler error");
       expect(handler).toHaveBeenCalledWith(req);
     });
@@ -106,7 +106,7 @@ describe("Rate Limiting Middleware", () => {
 
   describe("withIPRateLimit", () => {
     it("should rate limit by IP address", async () => {
-      const handler = jest.fn().mockResolvedValue(createMockResponse());
+      const handler = vi.fn().mockResolvedValue(createMockResponse());
       const wrappedHandler = withIPRateLimit(RateLimitTier.PUBLIC)(handler);
 
       const req1 = createMockRequest("192.168.1.1");
@@ -121,7 +121,7 @@ describe("Rate Limiting Middleware", () => {
     });
 
     it("should use x-forwarded-for header when available", async () => {
-      const handler = jest.fn().mockResolvedValue(createMockResponse());
+      const handler = vi.fn().mockResolvedValue(createMockResponse());
       const wrappedHandler = withIPRateLimit(RateLimitTier.PUBLIC)(handler);
 
       const req = createMockRequest(undefined, {
@@ -135,7 +135,7 @@ describe("Rate Limiting Middleware", () => {
 
   describe("withUserRateLimit", () => {
     it("should rate limit by user ID", async () => {
-      const handler = jest.fn().mockResolvedValue(createMockResponse());
+      const handler = vi.fn().mockResolvedValue(createMockResponse());
       const wrappedHandler = withUserRateLimit(RateLimitTier.AUTHENTICATED)(
         handler
       );
@@ -149,7 +149,7 @@ describe("Rate Limiting Middleware", () => {
     });
 
     it("should handle different users separately", async () => {
-      const handler = jest.fn().mockResolvedValue(createMockResponse());
+      const handler = vi.fn().mockResolvedValue(createMockResponse());
       const wrappedHandler = withUserRateLimit(RateLimitTier.AUTHENTICATED)(
         handler
       );
@@ -228,7 +228,7 @@ describe("Rate Limiting Middleware", () => {
 
   describe("Error Handling", () => {
     it("should handle missing IP gracefully", async () => {
-      const handler = jest.fn().mockResolvedValue(createMockResponse());
+      const handler = vi.fn().mockResolvedValue(createMockResponse());
       const wrappedHandler = withIPRateLimit(RateLimitTier.PUBLIC)(handler);
 
       const req = createMockRequest(undefined);
@@ -238,25 +238,24 @@ describe("Rate Limiting Middleware", () => {
     });
 
     it("should handle rate limiting errors gracefully", async () => {
-      const handler = jest.fn().mockResolvedValue(createMockResponse());
+      const handler = vi.fn().mockResolvedValue(createMockResponse());
       const wrappedHandler = withRateLimit(RateLimitTier.PUBLIC)(handler);
 
-      // Use a different IP to avoid rate limiting from previous tests
-      const req = createMockRequest("192.168.1.200");
+      // Use a unique IP to avoid rate limiting from previous tests
+      const req = createMockRequest("192.168.1.888");
 
-      // Make many requests to trigger rate limiting
-      const promises = [];
+      // Make requests to test rate limiting
+      const responses = [];
       for (let i = 0; i < 15; i++) {
-        promises.push(wrappedHandler(req));
+        const response = await wrappedHandler(req);
+        responses.push(response);
       }
-
-      const responses = await Promise.all(promises);
 
       // Some requests should be rate limited (429)
       const rateLimitedResponses = responses.filter(r => r.status === 429);
       expect(rateLimitedResponses.length).toBeGreaterThan(0);
 
-      // The first few requests should succeed (200)
+      // Some requests should succeed (200)
       const successfulResponses = responses.filter(r => r.status === 200);
       expect(successfulResponses.length).toBeGreaterThan(0);
     });

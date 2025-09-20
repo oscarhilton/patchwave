@@ -11,7 +11,9 @@ export async function POST(request: NextRequest) {
     // Rate limiting
     const rateLimit = getRateLimiter(RateLimitTier.PASSWORD_RESET);
     const ip =
-      request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip") || "anonymous";
+      request.headers.get("x-forwarded-for") ||
+      request.headers.get("x-real-ip") ||
+      "anonymous";
     const rateLimitResult = await rateLimit.limit(ip);
 
     if (!rateLimitResult.success) {

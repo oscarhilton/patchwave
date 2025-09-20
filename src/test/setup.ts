@@ -1,7 +1,7 @@
-import '@testing-library/jest-dom';
-import { expect, afterEach } from 'vitest';
-import { cleanup } from '@testing-library/react';
-import * as matchers from '@testing-library/jest-dom/matchers';
+import "@testing-library/jest-dom";
+import { expect, afterEach } from "vitest";
+import { cleanup } from "@testing-library/react";
+import * as matchers from "@testing-library/jest-dom/matchers";
 
 // Extend Vitest's expect with jest-dom matchers
 expect.extend(matchers);
@@ -11,66 +11,87 @@ afterEach(() => {
   cleanup();
 });
 
+// Mock AudioWorkletNode
+class MockAudioWorkletNode {
+  constructor(context: any, name: string, options?: any) {
+    this.context = context;
+    this.name = name;
+    this.options = options;
+  }
+
+  connect() {}
+  disconnect() {}
+  port = {
+    postMessage: vi.fn(),
+    onmessage: null,
+  };
+}
+
 // Mock Web Audio API
-Object.defineProperty(window, 'AudioContext', {
-  writable: true,
-  value: class MockAudioContext {
-    createGain() {
-      return {
-        gain: { value: 1 },
-        connect: vi.fn(),
-        disconnect: vi.fn(),
-      };
-    }
-    createOscillator() {
-      return {
-        frequency: { value: 440 },
-        type: 'sine',
-        connect: vi.fn(),
-        disconnect: vi.fn(),
-        start: vi.fn(),
-        stop: vi.fn(),
-      };
-    }
-    createAnalyser() {
-      return {
-        frequencyBinCount: 1024,
-        getByteFrequencyData: vi.fn(),
-        getByteTimeDomainData: vi.fn(),
-        connect: vi.fn(),
-        disconnect: vi.fn(),
-      };
-    }
-    createWorkletNode() {
-      return {
-        connect: vi.fn(),
-        disconnect: vi.fn(),
-        port: {
-          postMessage: vi.fn(),
-          onmessage: null,
-        },
-      };
-    }
-    addModule() {
-      return Promise.resolve();
-    }
-    get state() {
-      return 'running';
-    }
-    suspend() {
-      return Promise.resolve();
-    }
-    resume() {
-      return Promise.resolve();
-    }
-    close() {
-      return Promise.resolve();
-    }
+const mockAudioContext = {
+  createGain: vi.fn(() => ({
+    gain: { value: 1 },
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+  })),
+  createOscillator: vi.fn(() => ({
+    frequency: { value: 440 },
+    type: "sine",
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+    start: vi.fn(),
+    stop: vi.fn(),
+  })),
+  createAnalyser: vi.fn(() => ({
+    frequencyBinCount: 1024,
+    getByteFrequencyData: vi.fn(),
+    getByteTimeDomainData: vi.fn(),
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+  })),
+  createWorkletNode: vi.fn(() => ({
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+    port: {
+      postMessage: vi.fn(),
+      onmessage: null,
+    },
+  })),
+  addEventListener: vi.fn(),
+  removeEventListener: vi.fn(),
+  addModule: vi.fn(() => Promise.resolve()),
+  audioWorklet: {
+    addModule: vi.fn(() => Promise.resolve()),
   },
+  get state() {
+    return "running";
+  },
+  suspend: vi.fn(() => Promise.resolve()),
+  resume: vi.fn(() => Promise.resolve()),
+  close: vi.fn(() => Promise.resolve()),
+  sampleRate: 44100,
+  currentTime: 0,
+};
+
+Object.defineProperty(window, "AudioContext", {
+  writable: true,
+  value: vi.fn(() => mockAudioContext),
+});
+
+// Also mock webkitAudioContext
+Object.defineProperty(window, "webkitAudioContext", {
+  writable: true,
+  value: vi.fn(() => mockAudioContext),
+});
+
+// Mock AudioWorkletNode globally
+Object.defineProperty(window, "AudioWorkletNode", {
+  writable: true,
+  value: MockAudioWorkletNode,
 });
 
 // Mock WebSocket
-Object.defineProperty(window, 'WebSocket', {
+Object.defineProperty(window, "WebSocket", {
   writable: true,
   value: class MockWebSocket {
     static CONNECTING = 0;
@@ -90,7 +111,7 @@ Object.defineProperty(window, 'WebSocket', {
       // Simulate connection after a short delay
       setTimeout(() => {
         this.readyState = WebSocket.OPEN;
-        this.onopen?.(new Event('open'));
+        this.onopen?.(new Event("open"));
       }, 10);
     }
 
@@ -100,13 +121,13 @@ Object.defineProperty(window, 'WebSocket', {
 
     close() {
       this.readyState = WebSocket.CLOSED;
-      this.onclose?.(new CloseEvent('close'));
+      this.onclose?.(new CloseEvent("close"));
     }
   },
 });
 
 // Mock IndexedDB
-Object.defineProperty(window, 'indexedDB', {
+Object.defineProperty(window, "indexedDB", {
   writable: true,
   value: {
     open: vi.fn(() => ({
@@ -129,7 +150,7 @@ Object.defineProperty(window, 'indexedDB', {
 });
 
 // Mock ResizeObserver
-Object.defineProperty(window, 'ResizeObserver', {
+Object.defineProperty(window, "ResizeObserver", {
   writable: true,
   value: class MockResizeObserver {
     observe() {}
@@ -139,7 +160,7 @@ Object.defineProperty(window, 'ResizeObserver', {
 });
 
 // Mock IntersectionObserver
-Object.defineProperty(window, 'IntersectionObserver', {
+Object.defineProperty(window, "IntersectionObserver", {
   writable: true,
   value: class MockIntersectionObserver {
     observe() {}
@@ -149,7 +170,7 @@ Object.defineProperty(window, 'IntersectionObserver', {
 });
 
 // Mock matchMedia
-Object.defineProperty(window, 'matchMedia', {
+Object.defineProperty(window, "matchMedia", {
   writable: true,
   value: vi.fn().mockImplementation(query => ({
     matches: false,
@@ -164,13 +185,13 @@ Object.defineProperty(window, 'matchMedia', {
 });
 
 // Mock URL.createObjectURL
-Object.defineProperty(URL, 'createObjectURL', {
+Object.defineProperty(URL, "createObjectURL", {
   writable: true,
-  value: vi.fn(() => 'mock-object-url'),
+  value: vi.fn(() => "mock-object-url"),
 });
 
 // Mock URL.revokeObjectURL
-Object.defineProperty(URL, 'revokeObjectURL', {
+Object.defineProperty(URL, "revokeObjectURL", {
   writable: true,
   value: vi.fn(),
 });

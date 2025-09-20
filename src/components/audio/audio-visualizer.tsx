@@ -68,7 +68,7 @@ export function AudioVisualizer({
           const t = (x / width) * 4 * Math.PI;
           const y =
             height / 2 +
-            (Math.sin(t * frequency / 440 + time) * amplitude * height) / 2;
+            (Math.sin((t * frequency) / 440 + time) * amplitude * height) / 2;
 
           if (x === 0) {
             ctx.moveTo(x, y);
@@ -90,7 +90,7 @@ export function AudioVisualizer({
 
       for (let i = 0; i < data.length; i++) {
         const x = i * sliceWidth;
-        const y = ((data[i] - 128) / 128) * (height / 2) + height / 2;
+        const y = (((data[i] ?? 0) - 128) / 128) * (height / 2) + height / 2;
 
         if (i === 0) {
           ctx.moveTo(x, y);
@@ -124,7 +124,12 @@ export function AudioVisualizer({
           const amplitude =
             Math.sin(frequency * 0.001 + Date.now() * 0.005) * 0.3 + 0.3;
           const barHeight = amplitude * height;
-          ctx.fillRect(i * barWidth, height - barHeight, barWidth - 1, barHeight);
+          ctx.fillRect(
+            i * barWidth,
+            height - barHeight,
+            barWidth - 1,
+            barHeight
+          );
         }
         return;
       }
@@ -229,9 +234,7 @@ export function AudioVisualizer({
   return (
     <div className={cn("flex flex-col space-y-3", className)}>
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium text-gray-700">
-          Audio Visualizer
-        </h3>
+        <h3 className="text-sm font-medium text-gray-700">Audio Visualizer</h3>
         <button
           onClick={toggleVisualization}
           className={cn(
@@ -262,7 +265,7 @@ export function AudioVisualizer({
 
       {/* Type selector */}
       <div className="flex space-x-2">
-        {["waveform", "spectrum", "both"].map((type) => (
+        {["waveform", "spectrum", "both"].map(type => (
           <button
             key={type}
             onClick={() => setVisualizationType(type as any)}

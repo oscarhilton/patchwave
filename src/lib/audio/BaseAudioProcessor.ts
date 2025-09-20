@@ -7,7 +7,7 @@ export interface AudioParameter {
 }
 
 export interface AudioProcessorMessage {
-  type: 'parameter' | 'control' | 'data';
+  type: "parameter" | "control" | "data";
   parameter?: string;
   value?: number;
   data?: any;
@@ -49,15 +49,15 @@ export abstract class BaseAudioProcessor {
 
   public handleMessage(message: AudioProcessorMessage): void {
     switch (message.type) {
-      case 'parameter':
-        if (message.parameter && typeof message.value === 'number') {
+      case "parameter":
+        if (message.parameter && typeof message.value === "number") {
           this.setParameter(message.parameter, message.value);
         }
         break;
-      case 'control':
+      case "control":
         this.handleControlMessage(message);
         break;
-      case 'data':
+      case "data":
         this.handleDataMessage(message);
         break;
     }

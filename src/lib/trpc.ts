@@ -1,7 +1,5 @@
 import { initTRPC, TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { createTRPCNext } from "@trpc/next";
-import { httpBatchLink } from "@trpc/client";
 import superjson from "superjson";
 import {
   rateLimit,
@@ -113,3 +111,6 @@ export const errorHandlingProcedure = t.procedure.use(async ({ ctx, next }) => {
 
 // Export the tRPC instance
 export { t };
+
+// Export createTRPCRouter for router creation
+export const createTRPCRouter = t.router;

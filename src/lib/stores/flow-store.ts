@@ -45,13 +45,27 @@ export const useFlowStore = create<FlowState & FlowActions>((set, get) => ({
   gridSize: 20,
 
   // Actions
-  setNodes: nodes => set({ nodes }),
+  setNodes: nodes => {
+    console.log("🏪 FlowStore: setNodes called with:", nodes.length, "nodes");
+    console.log("🏪 FlowStore: setNodes nodes:", nodes);
+    set({ nodes });
+  },
   setEdges: edges => set({ edges }),
 
-  addNode: node =>
-    set(state => ({
-      nodes: [...state.nodes, node],
-    })),
+  addNode: node => {
+    console.log("🏪 FlowStore: addNode called with:", node);
+    set(state => {
+      const newNodes = [...state.nodes, node];
+      console.log(
+        "🏪 FlowStore: nodes before:",
+        state.nodes.length,
+        "after:",
+        newNodes.length
+      );
+      console.log("🏪 FlowStore: new nodes array:", newNodes);
+      return { nodes: newNodes };
+    });
+  },
 
   updateNode: (id, updates) =>
     set(state => ({
@@ -87,10 +101,20 @@ export const useFlowStore = create<FlowState & FlowActions>((set, get) => ({
       selectedEdges: state.selectedEdges.filter(edgeId => edgeId !== id),
     })),
 
-  onConnect: connection =>
-    set(state => ({
-      edges: addEdge(connection, state.edges),
-    })),
+  onConnect: connection => {
+    console.log("🔗 FlowStore: onConnect called with:", connection);
+    set(state => {
+      const newEdges = addEdge(connection, state.edges);
+      console.log(
+        "🔗 FlowStore: edges before:",
+        state.edges.length,
+        "after:",
+        newEdges.length
+      );
+      console.log("🔗 FlowStore: new edges array:", newEdges);
+      return { edges: newEdges };
+    });
+  },
 
   setSelectedNodes: nodeIds => set({ selectedNodes: nodeIds }),
   setSelectedEdges: edgeIds => set({ selectedEdges: edgeIds }),

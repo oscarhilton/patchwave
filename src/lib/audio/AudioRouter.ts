@@ -1,9 +1,9 @@
-import { AudioContextManager } from './AudioContextManager';
+import { AudioContextManager } from "./AudioContextManager";
 
 export interface AudioNode {
   id: string;
   type: string;
-  audioNode: AudioNode | AudioWorkletNode;
+  audioNode: AudioWorkletNode | GainNode;
   inputs: string[];
   outputs: string[];
   parameters: Map<string, number>;
@@ -26,9 +26,9 @@ export class AudioRouter {
 
   private constructor() {
     const contextManager = AudioContextManager.getInstance();
-    this.audioContext = contextManager.getContext();
-    this.masterGain = this.audioContext.createGain();
-    this.masterGain.connect(this.audioContext.destination);
+    // Don't access AudioContext until initialize() is called
+    this.audioContext = null as any; // Will be set in initialize()
+    this.masterGain = null as any; // Will be set in initialize()
   }
 
   public static getInstance(): AudioRouter {
@@ -38,7 +38,27 @@ export class AudioRouter {
     return AudioRouter.instance;
   }
 
-  public addNode(nodeId: string, type: string, audioNode: AudioNode | AudioWorkletNode): void {
+  public async initialize(): Promise<void> {
+    console.log("Initializing AudioRouter...");
+
+    const contextManager = AudioContextManager.getInstance();
+    console.log("Getting AudioContext for AudioRouter...");
+    this.audioContext = contextManager.getContext();
+    console.log(
+      "AudioContext obtained for AudioRouter:",
+      this.audioContext?.state
+    );
+
+    this.masterGain = this.audioContext.createGain();
+    this.masterGain.connect(this.audioContext.destination);
+    console.log("AudioRouter initialized successfully");
+  }
+
+  public addNode(
+    nodeId: string,
+    type: string,
+    audioNode: AudioWorkletNode | GainNode
+  ): void {
     const node: AudioNode = {
       id: nodeId,
       type,
@@ -55,7 +75,10 @@ export class AudioRouter {
     // Remove all connections involving this node
     const connectionsToRemove: string[] = [];
     for (const [connectionId, connection] of this.connections) {
-      if (connection.sourceNodeId === nodeId || connection.targetNodeId === nodeId) {
+      if (
+        connection.sourceNodeId === nodeId ||
+        connection.targetNodeId === nodeId
+      ) {
         connectionsToRemove.push(connectionId);
       }
     }
@@ -78,16 +101,19 @@ export class AudioRouter {
     const targetNode = this.nodes.get(targetNodeId);
 
     if (!sourceNode || !targetNode) {
-      throw new Error('Source or target node not found');
+      throw new Error("Source or target node not found");
     }
 
     // Validate connection
-    if (!this.canConnect(sourceNodeId, targetNodeId, sourceOutput, targetInput)) {
-      throw new Error('Invalid connection');
+    if (
+      !this.canConnect(sourceNodeId, targetNodeId, sourceOutput, targetInput)
+    ) {
+      throw new Error("Invalid connection");
     }
 
     // Create connection
     const connectionId = `${sourceNodeId}_${targetNodeId}_${sourceOutput}_${targetInput}`;
+    console.log(`🔗 AudioRouter: Creating connection with ID: ${connectionId}`);
     const connection: AudioConnection = {
       id: connectionId,
       sourceNodeId,
@@ -97,27 +123,53 @@ export class AudioRouter {
     };
 
     // Connect audio nodes
-    if (sourceNode.audioNode instanceof AudioWorkletNode) {
-      sourceNode.audioNode.connect(targetNode.audioNode as AudioWorkletNode, sourceOutput, targetInput);
-    } else {
-      (sourceNode.audioNode as AudioNode).connect(targetNode.audioNode as AudioNode, sourceOutput, targetInput);
-    }
+    sourceNode.audioNode.connect(
+      targetNode.audioNode,
+      sourceOutput,
+      targetInput
+    );
 
     this.connections.set(connectionId, connection);
     return connectionId;
   }
 
   public disconnect(connectionId: string): void {
+    console.log(
+      `🔗 AudioRouter: Attempting to disconnect connection: ${connectionId}`
+    );
     const connection = this.connections.get(connectionId);
     if (!connection) {
-      throw new Error('Connection not found');
+      console.warn(
+        `Connection not found: ${connectionId}. Available connections:`,
+        Array.from(this.connections.keys())
+      );
+      return; // Don't throw error, just return
     }
 
     const sourceNode = this.nodes.get(connection.sourceNodeId);
     const targetNode = this.nodes.get(connection.targetNodeId);
 
     if (sourceNode && targetNode) {
-      sourceNode.audioNode.disconnect(targetNode.audioNode as AudioNode, connection.sourceOutput, connection.targetInput);
+      try {
+        // Try to disconnect with specific parameters first
+        sourceNode.audioNode.disconnect(
+          targetNode.audioNode,
+          connection.sourceOutput,
+          connection.targetInput
+        );
+      } catch (error) {
+        // If that fails, try to disconnect without parameters
+        try {
+          sourceNode.audioNode.disconnect(targetNode.audioNode);
+        } catch (fallbackError) {
+          // If that also fails, disconnect all connections from this node
+          console.warn(
+            `Failed to disconnect specific connection, disconnecting all from ${connection.sourceNodeId}:`,
+            fallbackError
+          );
+          sourceNode.audioNode.disconnect();
+        }
+      }
     }
 
     this.connections.delete(connectionId);
@@ -159,14 +211,17 @@ export class AudioRouter {
     return true;
   }
 
-  private wouldCreateCycle(sourceNodeId: string, targetNodeId: string): boolean {
+  private wouldCreateCycle(
+    sourceNodeId: string,
+    targetNodeId: string
+  ): boolean {
     // Simple cycle detection using DFS
     const visited = new Set<string>();
     const stack = [targetNodeId];
 
     while (stack.length > 0) {
       const currentNodeId = stack.pop()!;
-      
+
       if (currentNodeId === sourceNodeId) {
         return true; // Cycle detected
       }
@@ -188,10 +243,14 @@ export class AudioRouter {
     return false;
   }
 
-  public setNodeParameter(nodeId: string, parameter: string, value: number): void {
+  public setNodeParameter(
+    nodeId: string,
+    parameter: string,
+    value: number
+  ): void {
     const node = this.nodes.get(nodeId);
     if (!node) {
-      throw new Error('Node not found');
+      throw new Error("Node not found");
     }
 
     node.parameters.set(parameter, value);
@@ -199,14 +258,17 @@ export class AudioRouter {
     // Send parameter to AudioWorklet if applicable
     if (node.audioNode instanceof AudioWorkletNode) {
       node.audioNode.port.postMessage({
-        type: 'parameter',
+        type: "parameter",
         parameter,
         value,
       });
     }
   }
 
-  public getNodeParameter(nodeId: string, parameter: string): number | undefined {
+  public getNodeParameter(
+    nodeId: string,
+    parameter: string
+  ): number | undefined {
     const node = this.nodes.get(nodeId);
     return node?.parameters.get(parameter);
   }
@@ -220,28 +282,40 @@ export class AudioRouter {
   }
 
   public connectToMaster(nodeId: string): void {
+    if (!this.masterGain) {
+      throw new Error("AudioRouter not initialized");
+    }
     const node = this.nodes.get(nodeId);
     if (!node) {
-      throw new Error('Node not found');
+      throw new Error("Node not found");
     }
 
     node.audioNode.connect(this.masterGain);
   }
 
   public disconnectFromMaster(nodeId: string): void {
+    if (!this.masterGain) {
+      throw new Error("AudioRouter not initialized");
+    }
     const node = this.nodes.get(nodeId);
     if (!node) {
-      throw new Error('Node not found');
+      throw new Error("Node not found");
     }
 
     node.audioNode.disconnect(this.masterGain);
   }
 
   public setMasterGain(gain: number): void {
+    if (!this.masterGain) {
+      throw new Error("AudioRouter not initialized");
+    }
     this.masterGain.gain.value = gain;
   }
 
   public getMasterGain(): number {
+    if (!this.masterGain) {
+      throw new Error("AudioRouter not initialized");
+    }
     return this.masterGain.gain.value;
   }
 

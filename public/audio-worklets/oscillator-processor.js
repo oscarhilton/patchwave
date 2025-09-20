@@ -3,24 +3,24 @@ class OscillatorProcessor extends AudioWorkletProcessor {
     super();
     this.phase = 0;
     this.frequency = 440;
-    this.waveform = 'sine';
+    this.waveform = "sine";
     this.detune = 0;
     this.amplitude = 0.5;
-    this.port.onmessage = (event) => {
+    this.port.onmessage = event => {
       this.handleMessage(event.data);
     };
   }
 
   handleMessage(message) {
     switch (message.type) {
-      case 'parameter':
-        if (message.parameter === 'frequency') {
+      case "parameter":
+        if (message.parameter === "frequency") {
           this.frequency = message.value;
-        } else if (message.parameter === 'waveform') {
+        } else if (message.parameter === "waveform") {
           this.waveform = message.value;
-        } else if (message.parameter === 'detune') {
+        } else if (message.parameter === "detune") {
           this.detune = message.value;
-        } else if (message.parameter === 'amplitude') {
+        } else if (message.parameter === "amplitude") {
           this.amplitude = message.value;
         }
         break;
@@ -49,13 +49,13 @@ class OscillatorProcessor extends AudioWorkletProcessor {
 
   generateWaveform(phase) {
     switch (this.waveform) {
-      case 'sine':
+      case "sine":
         return this.generateSine(phase);
-      case 'square':
+      case "square":
         return this.generateSquare(phase);
-      case 'sawtooth':
+      case "sawtooth":
         return this.generateSawtooth(phase);
-      case 'triangle':
+      case "triangle":
         return this.generateTriangle(phase);
       default:
         return this.generateSine(phase);
@@ -67,9 +67,13 @@ class OscillatorProcessor extends AudioWorkletProcessor {
     const outputChannel = output[0];
 
     // Get parameter values (with automation support)
-    const frequency = parameters.frequency ? parameters.frequency[0] : this.frequency;
+    const frequency = parameters.frequency
+      ? parameters.frequency[0]
+      : this.frequency;
     const detune = parameters.detune ? parameters.detune[0] : this.detune;
-    const amplitude = parameters.amplitude ? parameters.amplitude[0] : this.amplitude;
+    const amplitude = parameters.amplitude
+      ? parameters.amplitude[0]
+      : this.amplitude;
 
     // Calculate effective frequency with detune
     const effectiveFrequency = frequency * Math.pow(2, detune / 1200);
@@ -78,7 +82,7 @@ class OscillatorProcessor extends AudioWorkletProcessor {
     for (let i = 0; i < outputChannel.length; i++) {
       // Calculate phase increment
       const phaseIncrement = effectiveFrequency / sampleRate;
-      
+
       // Generate sample
       const sample = this.generateWaveform(this.phase) * amplitude;
       outputChannel[i] = sample;
@@ -96,28 +100,28 @@ class OscillatorProcessor extends AudioWorkletProcessor {
   static get parameterDescriptors() {
     return [
       {
-        name: 'frequency',
+        name: "frequency",
         defaultValue: 440,
         minValue: 20,
         maxValue: 20000,
-        automationRate: 'a-rate'
+        automationRate: "a-rate",
       },
       {
-        name: 'detune',
+        name: "detune",
         defaultValue: 0,
         minValue: -1200,
         maxValue: 1200,
-        automationRate: 'a-rate'
+        automationRate: "a-rate",
       },
       {
-        name: 'amplitude',
+        name: "amplitude",
         defaultValue: 0.5,
         minValue: 0,
         maxValue: 1,
-        automationRate: 'a-rate'
-      }
+        automationRate: "a-rate",
+      },
     ];
   }
 }
 
-registerProcessor('oscillator-processor', OscillatorProcessor);
+registerProcessor("oscillator-processor", OscillatorProcessor);

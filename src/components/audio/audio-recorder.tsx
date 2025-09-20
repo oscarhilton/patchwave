@@ -59,7 +59,7 @@ export function AudioRecorder({
   const analyserRef = useRef<AnalyserNode | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
-  const animationRef = useRef<number>();
+  const animationRef = useRef<number | null>(null);
 
   const [isRecording, setIsRecording] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -120,7 +120,7 @@ export function AudioRecorder({
           // Calculate RMS level
           let sum = 0;
           for (let i = 0; i < dataArray.length; i++) {
-            sum += dataArray[i] * dataArray[i];
+            sum += (dataArray[i] ?? 0) * (dataArray[i] ?? 0);
           }
           const rms = Math.sqrt(sum / dataArray.length) / 255;
           setAudioLevel(rms);
@@ -136,16 +136,16 @@ export function AudioRecorder({
       // Create MediaRecorder
       const options: MediaRecorderOptions = {
         mimeType,
-        audioBitsPerSecond,
-        videoBitsPerSecond,
-        bitsPerSecond,
+        ...(audioBitsPerSecond !== undefined && { audioBitsPerSecond }),
+        ...(videoBitsPerSecond !== undefined && { videoBitsPerSecond }),
+        ...(bitsPerSecond !== undefined && { bitsPerSecond }),
       };
 
       const mediaRecorder = new MediaRecorder(stream, options);
       mediaRecorderRef.current = mediaRecorder;
 
       // Setup MediaRecorder event handlers
-      mediaRecorder.ondataavailable = (event) => {
+      mediaRecorder.ondataavailable = event => {
         if (event.data.size > 0) {
           chunksRef.current.push(event.data);
           onDataAvailable?.(event.data);
@@ -158,7 +158,7 @@ export function AudioRecorder({
         chunksRef.current = [];
       };
 
-      mediaRecorder.onerror = (event) => {
+      mediaRecorder.onerror = event => {
         const errorMsg = `Recording error: ${event.error}`;
         setError(errorMsg);
         onError?.(errorMsg);
@@ -166,7 +166,8 @@ export function AudioRecorder({
 
       console.log("Audio recorder initialized successfully");
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : "Failed to initialize recorder";
+      const errorMsg =
+        err instanceof Error ? err.message : "Failed to initialize recorder";
       setError(errorMsg);
       onError?.(errorMsg);
       console.error("Failed to initialize audio recorder:", err);
@@ -174,9 +175,21 @@ export function AudioRecorder({
       setIsInitializing(false);
     }
   }, [
-    mimeType, audioBitsPerSecond, videoBitsPerSecond, bitsPerSecond,
-    sampleRate, channelCount, echoCancellation, noiseSuppression, autoGainControl,
-    showLevel, isRecording, recordingTime, onDataAvailable, onRecordingComplete, onError
+    mimeType,
+    audioBitsPerSecond,
+    videoBitsPerSecond,
+    bitsPerSecond,
+    sampleRate,
+    channelCount,
+    echoCancellation,
+    noiseSuppression,
+    autoGainControl,
+    showLevel,
+    isRecording,
+    recordingTime,
+    onDataAvailable,
+    onRecordingComplete,
+    onError,
   ]);
 
   // Start recording
@@ -200,7 +213,7 @@ export function AudioRecorder({
 
       // Start timer
       const timer = setInterval(() => {
-        setRecordingTime((prev) => {
+        setRecordingTime(prev => {
           const newTime = prev + 0.1;
           if (maxDuration && newTime >= maxDuration) {
             stopRecording();
@@ -213,15 +226,20 @@ export function AudioRecorder({
 
       // Store timer reference for cleanup
       (mediaRecorderRef.current as any).timer = timer;
-
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : "Failed to start recording";
+      const errorMsg =
+        err instanceof Error ? err.message : "Failed to start recording";
       setError(errorMsg);
       onError?.(errorMsg);
     }
   }, [
-    isRecording, disabled, isPermissionGranted, initializeRecorder,
-    maxDuration, onRecordingStart, onError
+    isRecording,
+    disabled,
+    isPermissionGranted,
+    initializeRecorder,
+    maxDuration,
+    onRecordingStart,
+    onError,
   ]);
 
   // Stop recording
@@ -242,11 +260,11 @@ export function AudioRecorder({
       // Stop level monitoring
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);
-        animationRef.current = undefined;
+        animationRef.current = null;
       }
-
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : "Failed to stop recording";
+      const errorMsg =
+        err instanceof Error ? err.message : "Failed to stop recording";
       setError(errorMsg);
       onError?.(errorMsg);
     }
@@ -261,7 +279,8 @@ export function AudioRecorder({
       setIsPaused(true);
       onRecordingPause?.();
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : "Failed to pause recording";
+      const errorMsg =
+        err instanceof Error ? err.message : "Failed to pause recording";
       setError(errorMsg);
       onError?.(errorMsg);
     }
@@ -276,7 +295,8 @@ export function AudioRecorder({
       setIsPaused(false);
       onRecordingResume?.();
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : "Failed to resume recording";
+      const errorMsg =
+        err instanceof Error ? err.message : "Failed to resume recording";
       setError(errorMsg);
       onError?.(errorMsg);
     }
@@ -316,7 +336,7 @@ export function AudioRecorder({
         // Calculate RMS level
         let sum = 0;
         for (let i = 0; i < dataArray.length; i++) {
-          sum += dataArray[i] * dataArray[i];
+          sum += (dataArray[i] ?? 0) * (dataArray[i] ?? 0);
         }
         const rms = Math.sqrt(sum / dataArray.length) / 255;
         setAudioLevel(rms);
@@ -350,9 +370,13 @@ export function AudioRecorder({
             <div
               className={cn(
                 "h-full transition-all duration-100",
-                audioLevel > 0.8 ? "bg-red-500" :
-                audioLevel > 0.6 ? "bg-yellow-500" :
-                audioLevel > 0.3 ? "bg-green-500" : "bg-gray-400"
+                audioLevel > 0.8
+                  ? "bg-red-500"
+                  : audioLevel > 0.6
+                    ? "bg-yellow-500"
+                    : audioLevel > 0.3
+                      ? "bg-green-500"
+                      : "bg-gray-400"
               )}
               style={{ width: `${audioLevel * 100}%` }}
             />
@@ -363,10 +387,12 @@ export function AudioRecorder({
       {/* Timer */}
       {showTimer && (
         <div className="text-center">
-          <div className={cn(
-            "text-2xl font-mono font-bold",
-            isRecording ? "text-red-600" : "text-gray-600"
-          )}>
+          <div
+            className={cn(
+              "text-2xl font-mono font-bold",
+              isRecording ? "text-red-600" : "text-gray-600"
+            )}
+          >
             {formatTime(recordingTime)}
           </div>
           {maxDuration && (
@@ -428,7 +454,7 @@ export function AudioRecorder({
                   ▶ Resume
                 </Button>
               )}
-              
+
               <Button
                 variant="destructive"
                 size="sm"
@@ -449,22 +475,34 @@ export function AudioRecorder({
           <div
             className={cn(
               "w-2 h-2 rounded-full",
-              isInitializing ? "bg-yellow-500" :
-              error ? "bg-red-500" :
-              isRecording ? "bg-red-500 animate-pulse" :
-              isPermissionGranted ? "bg-green-500" : "bg-gray-400"
+              isInitializing
+                ? "bg-yellow-500"
+                : error
+                  ? "bg-red-500"
+                  : isRecording
+                    ? "bg-red-500 animate-pulse"
+                    : isPermissionGranted
+                      ? "bg-green-500"
+                      : "bg-gray-400"
             )}
           />
           <span>
-            {isInitializing ? "Initializing..." :
-             error ? "Error" :
-             isRecording ? (isPaused ? "Paused" : "Recording") :
-             isPermissionGranted ? "Ready" : "Not initialized"}
+            {isInitializing
+              ? "Initializing..."
+              : error
+                ? "Error"
+                : isRecording
+                  ? isPaused
+                    ? "Paused"
+                    : "Recording"
+                  : isPermissionGranted
+                    ? "Ready"
+                    : "Not initialized"}
           </span>
         </div>
-        
+
         <div className="flex items-center space-x-4">
-          <span>Format: {mimeType.split(';')[0]}</span>
+          <span>Format: {mimeType.split(";")[0]}</span>
           <span>{sampleRate}Hz</span>
           <span>{channelCount}ch</span>
         </div>
@@ -472,7 +510,9 @@ export function AudioRecorder({
 
       {/* Recording settings */}
       <div className="text-xs text-gray-500 space-y-1">
-        <div><strong>Settings:</strong></div>
+        <div>
+          <strong>Settings:</strong>
+        </div>
         <div className="grid grid-cols-2 gap-2">
           <div>Echo Cancellation: {echoCancellation ? "On" : "Off"}</div>
           <div>Noise Suppression: {noiseSuppression ? "On" : "Off"}</div>

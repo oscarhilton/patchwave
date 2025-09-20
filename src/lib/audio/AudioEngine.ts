@@ -24,7 +24,7 @@ export class AudioEngine {
   private router: AudioRouter;
   private transportManager: TransportManager;
   private isInitialized = false;
-  private audioNodes: Map<string, AudioWorkletNode> = new Map();
+  private audioNodes: Map<string, AudioWorkletNode | GainNode> = new Map();
   private parameterInterpolation: Map<
     string,
     {
@@ -70,8 +70,15 @@ export class AudioEngine {
       throw new Error("AudioEngine not initialized");
     }
 
+    // Ensure AudioContext is available
     try {
-      let audioNode: AudioWorkletNode;
+      this.contextManager.getContext();
+    } catch (error) {
+      throw new Error("AudioContext not initialized");
+    }
+
+    try {
+      let audioNode: AudioWorkletNode | GainNode;
 
       switch (config.type) {
         case "oscillator":
@@ -93,20 +100,20 @@ export class AudioEngine {
           // Output node connects to master gain
           const masterGain = this.contextManager.getContext().createGain();
           masterGain.connect(this.contextManager.getContext().destination);
-          audioNode = masterGain as any; // Type assertion for compatibility
+          audioNode = masterGain;
           break;
         default:
           throw new Error(`Unknown audio node type: ${config.type}`);
       }
-
-      // Set up parameter automation
-      this.setupParameterAutomation(audioNode, config.parameters);
 
       // Store the audio node
       this.audioNodes.set(config.id, audioNode);
 
       // Add to router
       this.router.addNode(config.id, config.type, audioNode);
+
+      // Set up parameter automation (after node is added to router)
+      this.setupParameterAutomation(audioNode, config.parameters, config.id);
 
       console.log(`Created audio node: ${config.id} (${config.type})`);
     } catch (error) {
@@ -239,13 +246,14 @@ export class AudioEngine {
   }
 
   private setupParameterAutomation(
-    audioNode: AudioWorkletNode,
-    parameters: Map<string, AudioParameter>
+    audioNode: AudioWorkletNode | GainNode,
+    parameters: Map<string, AudioParameter>,
+    nodeId: string
   ): void {
     // Set up parameter automation for the audio node
     for (const [paramName, param] of parameters) {
       // Set initial parameter value
-      this.setNodeParameter(audioNode.toString(), paramName, param.value);
+      this.setNodeParameter(nodeId, paramName, param.value);
     }
   }
 
@@ -269,7 +277,7 @@ export class AudioEngine {
     this.contextManager.suspend();
   }
 
-  public getAudioNodes(): Map<string, AudioWorkletNode> {
+  public getAudioNodes(): Map<string, AudioWorkletNode | GainNode> {
     return new Map(this.audioNodes);
   }
 
