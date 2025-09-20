@@ -44,7 +44,7 @@ class PerformanceMonitor {
     }
     this.metrics.lastUpdate = Date.now();
     this.history.push({ ...this.metrics });
-    
+
     if (this.history.length > 100) {
       this.history = this.history.slice(-100);
     }
@@ -62,7 +62,10 @@ class PerformanceMonitor {
     if (connected) {
       this.metrics.connectionCount++;
     } else {
-      this.metrics.connectionCount = Math.max(0, this.metrics.connectionCount - 1);
+      this.metrics.connectionCount = Math.max(
+        0,
+        this.metrics.connectionCount - 1
+      );
     }
   }
 
@@ -119,19 +122,27 @@ redis.on("pmessage", (pattern, channel, message) => {
   try {
     const data = JSON.parse(message);
     const roomId = channel.replace("room:", "");
-    
+
     // Don't process messages from our own instance
     if (data.instanceId === instanceId) return;
 
     switch (data.type) {
       case "broadcast":
-        broadcastToLocalRoom(roomId, Buffer.from(data.data, "base64"), data.excludeConnectionId);
+        broadcastToLocalRoom(
+          roomId,
+          Buffer.from(data.data, "base64"),
+          data.excludeConnectionId
+        );
         break;
       case "user_joined":
-        console.log(`User ${data.userName} joined room ${roomId} on instance ${data.instanceId}`);
+        console.log(
+          `User ${data.userName} joined room ${roomId} on instance ${data.instanceId}`
+        );
         break;
       case "user_left":
-        console.log(`User ${data.userName} left room ${roomId} on instance ${data.instanceId}`);
+        console.log(
+          `User ${data.userName} left room ${roomId} on instance ${data.instanceId}`
+        );
         break;
     }
   } catch (error) {
@@ -310,7 +321,9 @@ function removeFromRoom(roomId, connectionId) {
 
 // Start server
 server.listen(PORT, HOST, () => {
-  console.log(`Enhanced Collaboration WebSocket server running on ${HOST}:${PORT}`);
+  console.log(
+    `Enhanced Collaboration WebSocket server running on ${HOST}:${PORT}`
+  );
   console.log(`WebSocket URL: ws://${HOST}:${PORT}`);
   console.log(`Instance ID: ${instanceId}`);
   console.log(`Redis URL: ${REDIS_URL}`);

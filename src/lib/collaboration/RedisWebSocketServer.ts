@@ -108,7 +108,7 @@ export class RedisWebSocketServer {
       this.isConnected = true;
     });
 
-    this.redis.on("error", (error) => {
+    this.redis.on("error", error => {
       console.error("Redis error:", error);
       this.isConnected = false;
     });
@@ -129,7 +129,7 @@ export class RedisWebSocketServer {
       this.handleConnection(ws, req);
     });
 
-    this.server.on("error", (error) => {
+    this.server.on("error", error => {
       console.error("WebSocket server error:", error);
     });
   }
@@ -274,7 +274,11 @@ export class RedisWebSocketServer {
           );
           break;
         case "broadcast":
-          this.broadcastToLocalRoom(roomId, Buffer.from(data.data), data.excludeConnectionId);
+          this.broadcastToLocalRoom(
+            roomId,
+            Buffer.from(data.data),
+            data.excludeConnectionId
+          );
           break;
         default:
           console.log("Unknown Redis message type:", data.type);
@@ -333,11 +337,7 @@ export class RedisWebSocketServer {
     );
   }
 
-  private notifyRoomUpdate(
-    roomId: string,
-    type: string,
-    data: any
-  ): void {
+  private notifyRoomUpdate(roomId: string, type: string, data: any): void {
     if (!this.redis || !this.isConnected) return;
 
     this.redis.publish(
@@ -438,7 +438,9 @@ export class RedisWebSocketServer {
 
     return Array.from(roomConnections)
       .map(connectionId => this.connections.get(connectionId))
-      .filter((connection): connection is ConnectionInfo => connection !== undefined);
+      .filter(
+        (connection): connection is ConnectionInfo => connection !== undefined
+      );
   }
 
   public getAllConnections(): ConnectionInfo[] {

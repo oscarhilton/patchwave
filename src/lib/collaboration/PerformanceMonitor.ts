@@ -94,7 +94,10 @@ export class PerformanceMonitor {
     if (connected) {
       this.metrics.connectionCount++;
     } else {
-      this.metrics.connectionCount = Math.max(0, this.metrics.connectionCount - 1);
+      this.metrics.connectionCount = Math.max(
+        0,
+        this.metrics.connectionCount - 1
+      );
     }
   }
 
@@ -113,7 +116,7 @@ export class PerformanceMonitor {
   public queueMessage(message: any): void {
     if (this.config.enableBatching) {
       this.messageQueue.push(message);
-      
+
       if (this.messageQueue.length >= this.config.batchSize) {
         this.flushBatch();
       } else if (!this.batchTimeout) {
@@ -216,7 +219,10 @@ export class PerformanceMonitor {
   public getAverageLatency(): number {
     if (this.history.length === 0) return 0;
 
-    const totalLatency = this.history.reduce((sum, metric) => sum + metric.syncLatency, 0);
+    const totalLatency = this.history.reduce(
+      (sum, metric) => sum + metric.syncLatency,
+      0
+    );
     return totalLatency / this.history.length;
   }
 
@@ -229,9 +235,15 @@ export class PerformanceMonitor {
   public getErrorRate(): number {
     if (this.history.length === 0) return 0;
 
-    const totalErrors = this.history.reduce((sum, metric) => sum + metric.errorCount, 0);
-    const totalMessages = this.history.reduce((sum, metric) => sum + metric.messageCount, 0);
-    
+    const totalErrors = this.history.reduce(
+      (sum, metric) => sum + metric.errorCount,
+      0
+    );
+    const totalMessages = this.history.reduce(
+      (sum, metric) => sum + metric.messageCount,
+      0
+    );
+
     return totalMessages > 0 ? (totalErrors / totalMessages) * 100 : 0;
   }
 
@@ -240,10 +252,10 @@ export class PerformanceMonitor {
 
     const latest = this.history[this.history.length - 1];
     const previous = this.history[this.history.length - 2];
-    
+
     const timeDiff = (latest.lastUpdate - previous.lastUpdate) / 1000; // seconds
     const messageDiff = latest.messageCount - previous.messageCount;
-    
+
     return timeDiff > 0 ? messageDiff / timeDiff : 0;
   }
 
@@ -262,15 +274,19 @@ export class PerformanceMonitor {
   }
 
   public exportMetrics(): string {
-    return JSON.stringify({
-      current: this.metrics,
-      history: this.history,
-      averages: {
-        latency: this.getAverageLatency(),
-        peakConnections: this.getPeakConnections(),
-        errorRate: this.getErrorRate(),
-        throughput: this.getThroughput(),
+    return JSON.stringify(
+      {
+        current: this.metrics,
+        history: this.history,
+        averages: {
+          latency: this.getAverageLatency(),
+          peakConnections: this.getPeakConnections(),
+          errorRate: this.getErrorRate(),
+          throughput: this.getThroughput(),
+        },
       },
-    }, null, 2);
+      null,
+      2
+    );
   }
 }
