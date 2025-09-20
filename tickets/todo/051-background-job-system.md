@@ -49,11 +49,13 @@ Implement background job processing system for rendering, email sending, file pr
 ## Files to Create
 
 ### Job Queue System
+
 - `src/jobs/job-queue.ts`
 - `src/jobs/job-monitor.ts`
 - `src/jobs/job-scheduler.ts`
 
 ### Job Types
+
 - `src/jobs/render-job.ts`
 - `src/jobs/email-job.ts`
 - `src/jobs/file-processing-job.ts`
@@ -63,6 +65,7 @@ Implement background job processing system for rendering, email sending, file pr
 - `src/jobs/analytics-job.ts`
 
 ### Workers
+
 - `src/workers/render-worker.ts`
 - `src/workers/email-worker.ts`
 - `src/workers/file-worker.ts`

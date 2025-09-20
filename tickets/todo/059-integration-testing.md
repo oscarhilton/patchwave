@@ -50,6 +50,7 @@ Implement integration testing suite for API endpoints, database operations, auth
 ## Files to Create
 
 ### API Integration Tests
+
 - `src/app/api/__tests__/auth.test.ts`
 - `src/app/api/__tests__/trpc.test.ts`
 - `src/app/api/__tests__/user.test.ts`
@@ -59,6 +60,7 @@ Implement integration testing suite for API endpoints, database operations, auth
 - `src/app/api/__tests__/asset.test.ts`
 
 ### Service Integration Tests
+
 - `src/lib/__tests__/prisma.test.ts`
 - `src/lib/__tests__/email.test.ts`
 - `src/lib/__tests__/rate-limit.test.ts`
@@ -66,11 +68,13 @@ Implement integration testing suite for API endpoints, database operations, auth
 - `src/lib/__tests__/file-storage.test.ts`
 
 ### External Service Tests
+
 - `src/lib/__tests__/s3.test.ts`
 - `src/lib/__tests__/redis.test.ts`
 - `src/lib/__tests__/websocket.test.ts`
 
 ### Test Configuration
+
 - `src/test/integration/setup.ts`
 - `src/test/integration/helpers.ts`
 - `src/test/integration/mocks.ts`

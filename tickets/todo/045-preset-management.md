@@ -46,21 +46,25 @@ Implement preset management system for saving and loading node configurations, p
 ## Files to Create
 
 ### Core Logic
+
 - `src/lib/preset-manager.ts`
 - `src/lib/preset-storage.ts`
 - `src/lib/preset-export.ts`
 - `src/lib/preset-import.ts`
 
 ### Hooks
+
 - `src/hooks/usePresetManager.ts`
 - `src/hooks/usePresetSearch.ts`
 
 ### Components
+
 - `src/components/presets/preset-manager.tsx`
 - `src/components/presets/preset-browser.tsx`
 - `src/components/presets/preset-editor.tsx`
 
 ### Database
+
 - Update Prisma schema for preset models
 
 ## Dependencies

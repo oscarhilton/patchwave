@@ -49,22 +49,26 @@ Implement offline mode functionality with local storage, sync queue, and conflic
 ## Files to Create
 
 ### Core Logic
+
 - `src/lib/offline-manager.ts`
 - `src/lib/sync-manager.ts`
 - `src/lib/conflict-resolution.ts`
 - `src/lib/local-storage.ts`
 
 ### Hooks
+
 - `src/hooks/useOfflineMode.ts`
 - `src/hooks/useSyncStatus.ts`
 - `src/hooks/useConflictResolution.ts`
 
 ### Components
+
 - `src/components/offline/offline-indicator.tsx`
 - `src/components/offline/sync-status.tsx`
 - `src/components/offline/conflict-resolution.tsx`
 
 ### Service Worker
+
 - `public/sw.js`
 
 ## Dependencies

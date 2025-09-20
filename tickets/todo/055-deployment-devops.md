@@ -51,11 +51,13 @@ Implement deployment infrastructure with containerization, orchestration, CI/CD 
 ## Files to Create
 
 ### Containerization
+
 - `docker/Dockerfile`
 - `docker/docker-compose.yml`
 - `docker/.dockerignore`
 
 ### Kubernetes
+
 - `k8s/deployment.yaml`
 - `k8s/service.yaml`
 - `k8s/ingress.yaml`
@@ -64,17 +66,20 @@ Implement deployment infrastructure with containerization, orchestration, CI/CD 
 - `k8s/hpa.yaml`
 
 ### Infrastructure as Code
+
 - `terraform/main.tf`
 - `terraform/variables.tf`
 - `terraform/outputs.tf`
 - `terraform/modules/`
 
 ### CI/CD
+
 - `.github/workflows/deploy.yml`
 - `.github/workflows/test.yml`
 - `.github/workflows/security.yml`
 
 ### Configuration
+
 - `k8s/config/`
 - `deploy/scripts/`
 

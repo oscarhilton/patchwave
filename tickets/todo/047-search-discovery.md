@@ -48,21 +48,25 @@ Implement comprehensive search and discovery functionality across projects, asse
 ## Files to Create
 
 ### Core Logic
+
 - `src/lib/search-engine.ts`
 - `src/lib/search-index.ts`
 - `src/lib/search-analytics.ts`
 - `src/lib/content-indexer.ts`
 
 ### Hooks
+
 - `src/hooks/useSearch.ts`
 - `src/hooks/useSearchSuggestions.ts`
 
 ### Components
+
 - `src/components/search/global-search.tsx`
 - `src/components/search/search-results.tsx`
 - `src/components/search/search-filters.tsx`
 
 ### API Routes
+
 - `src/app/api/search/route.ts`
 
 ## Dependencies

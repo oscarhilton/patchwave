@@ -50,6 +50,7 @@ Implement audio and video export functionality with background rendering, progre
 ## Files to Create
 
 ### Core Logic
+
 - `src/lib/export-manager.ts`
 - `src/lib/render-engine.ts`
 - `src/lib/render-queue.ts`
@@ -57,16 +58,19 @@ Implement audio and video export functionality with background rendering, progre
 - `src/lib/video-renderer.ts`
 
 ### Hooks
+
 - `src/hooks/useExportManager.ts`
 - `src/hooks/useRenderQueue.ts`
 - `src/hooks/useRenderProgress.ts`
 
 ### Components
+
 - `src/components/export/export-dialog.tsx`
 - `src/components/export/render-progress.tsx`
 - `src/components/export/export-settings.tsx`
 
 ### Background Jobs
+
 - `src/jobs/render-job.ts`
 - `src/jobs/export-job.ts`
 

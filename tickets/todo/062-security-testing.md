@@ -48,6 +48,7 @@ Implement security testing suite for authentication, authorization, input valida
 ## Files to Create
 
 ### Security Tests
+
 - `tests/security/auth-security.test.ts`
 - `tests/security/input-validation.test.ts`
 - `tests/security/sql-injection.test.ts`
@@ -60,6 +61,7 @@ Implement security testing suite for authentication, authorization, input valida
 - `tests/security/encryption.test.ts`
 
 ### Security Configuration
+
 - `tests/security/zap-config.yml`
 - `tests/security/security-scan.sh`
 

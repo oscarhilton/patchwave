@@ -48,6 +48,7 @@ Create comprehensive developer documentation including API reference, SDK docume
 ## Files to Create
 
 ### API Documentation
+
 - `docs/api/reference.md`
 - `docs/api/authentication.md`
 - `docs/api/rate-limits.md`
@@ -57,15 +58,18 @@ Create comprehensive developer documentation including API reference, SDK docume
 - `docs/api/sandbox.md`
 
 ### SDK Documentation
+
 - `docs/sdk/javascript.md`
 - `docs/sdk/typescript.md`
 - `docs/sdk/examples/`
 
 ### Integration Guides
+
 - `docs/integrations/webhooks.md`
 - `docs/integrations/third-party.md`
 
 ### API Specification
+
 - `docs/api/openapi-spec.yml`
 - `docs/api/postman-collection.json`
 

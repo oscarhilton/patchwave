@@ -49,6 +49,7 @@ Implement comprehensive monitoring and observability system with metrics, loggin
 ## Files to Create
 
 ### Monitoring Services
+
 - `src/monitoring/app-monitor.ts`
 - `src/monitoring/performance-metrics.ts`
 - `src/monitoring/error-tracker.ts`
@@ -63,6 +64,7 @@ Implement comprehensive monitoring and observability system with metrics, loggin
 - `src/monitoring/distributed-tracing.ts`
 
 ### Configuration
+
 - `monitoring/prometheus.yml`
 - `monitoring/grafana/dashboards/`
 - `monitoring/alertmanager.yml`

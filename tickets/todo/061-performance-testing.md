@@ -49,6 +49,7 @@ Implement performance testing suite for load testing, stress testing, and perfor
 ## Files to Create
 
 ### Performance Tests
+
 - `tests/performance/load-test.js`
 - `tests/performance/stress-test.js`
 - `tests/performance/volume-test.js`
@@ -59,10 +60,12 @@ Implement performance testing suite for load testing, stress testing, and perfor
 - `tests/performance/file-upload-test.js`
 
 ### Frontend Performance
+
 - `tests/performance/lighthouse-config.js`
 - `tests/performance/bundle-analysis.js`
 
 ### Configuration
+
 - `tests/performance/k6-config.js`
 - `tests/performance/performance-budgets.json`
 

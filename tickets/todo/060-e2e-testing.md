@@ -51,6 +51,7 @@ Implement end-to-end testing suite with Playwright for complete user workflows a
 ## Files to Create
 
 ### E2E Tests
+
 - `tests/e2e/auth.spec.ts`
 - `tests/e2e/dashboard.spec.ts`
 - `tests/e2e/editor.spec.ts`
@@ -63,16 +64,19 @@ Implement end-to-end testing suite with Playwright for complete user workflows a
 - `tests/e2e/search.spec.ts`
 
 ### Test Configuration
+
 - `playwright.config.ts`
 - `tests/e2e/setup.ts`
 - `tests/e2e/helpers.ts`
 
 ### Page Objects
+
 - `tests/e2e/pages/auth-page.ts`
 - `tests/e2e/pages/dashboard-page.ts`
 - `tests/e2e/pages/editor-page.ts`
 
 ### Test Data
+
 - `tests/e2e/data/test-data.ts`
 - `tests/e2e/data/mock-data.ts`
 

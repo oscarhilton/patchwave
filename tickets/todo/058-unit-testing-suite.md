@@ -52,6 +52,7 @@ Implement comprehensive unit testing suite for components, hooks, utilities, and
 ## Files to Create
 
 ### Component Tests
+
 - `src/components/__tests__/FlowEditor.test.tsx`
 - `src/components/__tests__/AudioVisualization.test.tsx`
 - `src/components/__tests__/VisualEngine.test.tsx`
@@ -64,12 +65,14 @@ Implement comprehensive unit testing suite for components, hooks, utilities, and
 - `src/components/nodes/__tests__/VisualNode.test.tsx`
 
 ### Hook Tests
+
 - `src/hooks/__tests__/useAudioEngine.test.ts`
 - `src/hooks/__tests__/useVisualEngine.test.ts`
 - `src/hooks/__tests__/useCollaboration.test.ts`
 - `src/hooks/__tests__/useKeyboardShortcuts.test.ts`
 
 ### Utility Tests
+
 - `src/lib/__tests__/audio-engine.test.ts`
 - `src/lib/__tests__/visual-engine.test.ts`
 - `src/lib/__tests__/collaboration.test.ts`
@@ -78,6 +81,7 @@ Implement comprehensive unit testing suite for components, hooks, utilities, and
 - `src/lib/__tests__/validations.test.ts`
 
 ### Test Configuration
+
 - `jest.config.js`
 - `src/test/setup.ts`
 - `src/test/utils/test-utils.tsx`

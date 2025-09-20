@@ -50,6 +50,7 @@ Implement transport controls for audio/visual playback including play/pause, rec
 ## Files to Create
 
 ### Core Logic
+
 - `src/lib/transport-controls.ts`
 - `src/lib/playback-manager.ts`
 - `src/lib/recording-manager.ts`
@@ -57,12 +58,14 @@ Implement transport controls for audio/visual playback including play/pause, rec
 - `src/lib/tempo-manager.ts`
 
 ### Hooks
+
 - `src/hooks/useTransportControls.ts`
 - `src/hooks/usePlaybackManager.ts`
 - `src/hooks/useRecordingManager.ts`
 - `src/hooks/useMetronome.ts`
 
 ### Components
+
 - `src/components/transport/transport-bar.tsx`
 - `src/components/transport/playback-controls.tsx`
 - `src/components/transport/timeline.tsx`

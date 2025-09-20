@@ -50,6 +50,7 @@ Implement file upload, storage, processing, and asset management system for audi
 ## Files to Create
 
 ### Core Logic
+
 - `src/lib/file-manager.ts`
 - `src/lib/file-upload.ts`
 - `src/lib/file-processing.ts`
@@ -57,16 +58,19 @@ Implement file upload, storage, processing, and asset management system for audi
 - `src/lib/file-metadata.ts`
 
 ### Hooks
+
 - `src/hooks/useFileManager.ts`
 - `src/hooks/useAssetManager.ts`
 - `src/hooks/useFileUpload.ts`
 
 ### Components
+
 - `src/components/files/file-upload.tsx`
 - `src/components/files/asset-browser.tsx`
 - `src/components/files/file-preview.tsx`
 
 ### API Routes
+
 - `src/app/api/files/upload/route.ts`
 - `src/app/api/files/process/route.ts`
 - `src/app/api/assets/route.ts`

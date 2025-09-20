@@ -50,18 +50,21 @@ Implement file storage service with S3 integration, CDN setup, and file processi
 ## Files to Create
 
 ### Storage Services
+
 - `src/services/file-storage.ts`
 - `src/services/file-upload.ts`
 - `src/services/file-processing.ts`
 - `src/services/storage-analytics.ts`
 
 ### Processing Services
+
 - `src/services/image-optimization.ts`
 - `src/services/video-transcoding.ts`
 - `src/services/audio-processing.ts`
 - `src/services/file-cleanup.ts`
 
 ### API Routes
+
 - `src/app/api/files/upload/route.ts`
 - `src/app/api/files/process/route.ts`
 - `src/app/api/files/download/route.ts`

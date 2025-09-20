@@ -49,21 +49,25 @@ Implement the core project management system including project creation, saving,
 ## Files to Create
 
 ### Core Logic
+
 - `src/lib/project-manager.ts`
 - `src/lib/project-storage.ts`
 - `src/lib/project-sync.ts`
 - `src/lib/project-permissions.ts`
 
 ### Hooks
+
 - `src/hooks/useProjectManager.ts`
 - `src/hooks/useProjectSync.ts`
 - `src/hooks/useProjectPermissions.ts`
 
 ### Components
+
 - `src/components/project/project-manager.tsx`
 - `src/components/project/project-browser.tsx`
 
 ### Database
+
 - Update Prisma schema for project models
 - Create database migrations
 

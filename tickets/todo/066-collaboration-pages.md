@@ -49,6 +49,7 @@ Implement collaboration-specific pages for real-time collaboration, room managem
 ## Files to Create
 
 ### Collaboration Pages
+
 - `src/app/collaborate/page.tsx`
 - `src/app/collaborate/[roomId]/page.tsx`
 - `src/app/collaborate/invite/page.tsx`
@@ -58,6 +59,7 @@ Implement collaboration-specific pages for real-time collaboration, room managem
 - `src/app/collaborate/analytics/page.tsx`
 
 ### Collaboration Components
+
 - `src/components/collaboration/collaboration-layout.tsx`
 - `src/components/collaboration/room-header.tsx`
 - `src/components/collaboration/participant-list.tsx`

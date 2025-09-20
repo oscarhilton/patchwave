@@ -49,6 +49,7 @@ Implement comprehensive security infrastructure including SSL, firewalls, WAF, a
 ## Files to Create
 
 ### Security Services
+
 - `src/security/ssl-manager.ts`
 - `src/security/firewall-rules.ts`
 - `src/security/ddos-protection.ts`
@@ -63,11 +64,13 @@ Implement comprehensive security infrastructure including SSL, firewalls, WAF, a
 - `src/security/security-scanning.ts`
 
 ### Middleware
+
 - `src/middleware/security-headers.ts`
 - `src/middleware/input-validation.ts`
 - `src/middleware/csrf-protection.ts`
 
 ### Configuration
+
 - `security/ssl-config.yml`
 - `security/waf-rules.yml`
 - `security/firewall-rules.yml`

@@ -49,6 +49,7 @@ Implement production database infrastructure with clustering, replication, backu
 ## Files to Create
 
 ### Database Configuration
+
 - `src/database/cluster-manager.ts`
 - `src/database/replica-manager.ts`
 - `src/database/connection-pool.ts`
@@ -61,11 +62,13 @@ Implement production database infrastructure with clustering, replication, backu
 - `src/database/slow-query-analyzer.ts`
 
 ### Infrastructure
+
 - `infra/database/postgres-cluster.yml`
 - `infra/database/backup-config.yml`
 - `infra/database/monitoring.yml`
 
 ### Scripts
+
 - `scripts/db-backup.sh`
 - `scripts/db-restore.sh`
 - `scripts/db-migrate.sh`

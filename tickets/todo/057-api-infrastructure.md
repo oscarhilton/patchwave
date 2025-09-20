@@ -52,6 +52,7 @@ Implement API infrastructure with gateway, rate limiting, versioning, monitoring
 ## Files to Create
 
 ### API Infrastructure
+
 - `src/api/gateway.ts`
 - `src/api/rate-limiter.ts`
 - `src/api/version-manager.ts`
@@ -66,11 +67,13 @@ Implement API infrastructure with gateway, rate limiting, versioning, monitoring
 - `src/api/api-auth.ts`
 
 ### Middleware
+
 - `src/middleware/api-gateway.ts`
 - `src/middleware/rate-limiting.ts`
 - `src/middleware/api-versioning.ts`
 
 ### Configuration
+
 - `api/gateway-config.yml`
 - `api/rate-limit-config.yml`
 - `api/openapi-spec.yml`

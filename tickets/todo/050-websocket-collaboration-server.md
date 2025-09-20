@@ -49,6 +49,7 @@ Implement WebSocket server for real-time collaboration with room management, use
 ## Files to Create
 
 ### Server Implementation
+
 - `src/server/websocket-server.ts`
 - `src/server/room-manager.ts`
 - `src/server/connection-manager.ts`
@@ -57,10 +58,12 @@ Implement WebSocket server for real-time collaboration with room management, use
 - `src/server/websocket-auth.ts`
 
 ### Middleware
+
 - `src/server/middleware/websocket-auth.ts`
 - `src/server/middleware/websocket-rate-limit.ts`
 
 ### Types
+
 - `src/types/websocket.ts`
 
 ## Dependencies

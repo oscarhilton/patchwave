@@ -48,6 +48,7 @@ Implement core edit operations including undo/redo, copy/paste, drag & drop, and
 ## Files to Create
 
 ### Core Logic
+
 - `src/lib/edit-operations.ts`
 - `src/lib/undo-redo.ts`
 - `src/lib/clipboard-manager.ts`
@@ -55,12 +56,14 @@ Implement core edit operations including undo/redo, copy/paste, drag & drop, and
 - `src/lib/command-pattern.ts`
 
 ### Hooks
+
 - `src/hooks/useEditOperations.ts`
 - `src/hooks/useUndoRedo.ts`
 - `src/hooks/useClipboard.ts`
 - `src/hooks/useSelection.ts`
 
 ### Utilities
+
 - `src/lib/drag-drop.ts`
 - `src/lib/keyboard-shortcuts.ts`
 
