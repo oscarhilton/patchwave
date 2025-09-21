@@ -34,6 +34,7 @@ import "reactflow/dist/style.css";
 import { useFlowStore } from "../lib/stores/flow-store";
 import { BaseNode } from "./nodes/BaseNode";
 import { OscillatorNode } from "./nodes/OscillatorNode";
+import { LFONode } from "./nodes/LFONode";
 import { GainNode } from "./nodes/GainNode";
 import { FilterNode } from "./nodes/FilterNode";
 import { OutputNode } from "./nodes/OutputNode";
@@ -53,6 +54,7 @@ import { UserPresence } from "./UserPresence";
 const nodeTypes: NodeTypes = {
   base: BaseNode,
   oscillator: OscillatorNode,
+  lfo: LFONode,
   gain: GainNode,
   filter: FilterNode,
   output: OutputNode,
@@ -319,10 +321,35 @@ export function FlowEditor({
   const onConnectHandler = useCallback(
     (connection: Connection) => {
       console.log("🔗 FlowEditor: onConnectHandler called with:", connection);
+
+      // Validate connection
+      if (!connection.source || !connection.target) {
+        console.error(
+          "❌ Invalid connection: missing source or target",
+          connection
+        );
+        return;
+      }
+
+      // Check if source and target nodes exist
+      const sourceNode = nodes.find(n => n.id === connection.source);
+      const targetNode = nodes.find(n => n.id === connection.target);
+
+      if (!sourceNode) {
+        console.error("❌ Source node not found:", connection.source);
+        return;
+      }
+
+      if (!targetNode) {
+        console.error("❌ Target node not found:", connection.target);
+        return;
+      }
+
+      console.log("✅ Connection valid, adding edge");
       // Update ReactFlow state directly
       setEdges(edges => addEdge(connection, edges));
     },
-    [setEdges]
+    [setEdges, nodes]
   );
 
   const onSelectionChange = useCallback(

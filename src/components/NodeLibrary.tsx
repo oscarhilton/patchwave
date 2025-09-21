@@ -28,6 +28,23 @@ const nodeTemplates: NodeTemplate[] = [
       frequency: 440,
       waveform: "sine",
       detune: 0,
+      amplitude: 0.5,
+      enabled: true,
+    },
+  },
+  {
+    id: "lfo",
+    label: "LFO",
+    type: "lfo",
+    category: "Modulation",
+    icon: "🌊",
+    description: "Low frequency oscillator for modulation",
+    defaultData: {
+      frequency: 2,
+      waveform: "sine",
+      amplitude: 0.3,
+      offset: 0.5,
+      enabled: true,
     },
   },
   {
@@ -169,24 +186,24 @@ export function NodeLibrary() {
 
   const onDragStart = (event: React.DragEvent, template: NodeTemplate) => {
     console.log("🚀 Drag started for template:", template);
-    
+
     const templateData = JSON.stringify(template);
     console.log("📦 Template data to transfer:", templateData);
-    
-    event.dataTransfer.setData(
-      "application/reactflow",
-      templateData
-    );
+
+    event.dataTransfer.setData("application/reactflow", templateData);
     event.dataTransfer.effectAllowed = "move";
-    
+
     console.log("✅ Drag data set, effectAllowed set to 'move'");
     console.log("🔍 DataTransfer types:", event.dataTransfer.types);
-    console.log("🔍 DataTransfer effectAllowed:", event.dataTransfer.effectAllowed);
+    console.log(
+      "🔍 DataTransfer effectAllowed:",
+      event.dataTransfer.effectAllowed
+    );
   };
 
   const onDoubleClick = (template: NodeTemplate) => {
     console.log("🖱️ Double-click on template:", template);
-    
+
     const newNode: Node = {
       id: `${template.type}_${Date.now()}`,
       type: template.type,
@@ -197,7 +214,7 @@ export function NodeLibrary() {
         parameters: template.defaultData,
       },
     };
-    
+
     console.log("🆕 New node from double-click:", newNode);
     addNode(newNode);
     console.log("✅ Node added via double-click");

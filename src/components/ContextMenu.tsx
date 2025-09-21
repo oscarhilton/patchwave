@@ -94,6 +94,7 @@ export function ContextMenu({
   // Node templates for quick adding
   const nodeTemplates = [
     { type: "oscillator", label: "Oscillator", icon: "🎵" },
+    { type: "lfo", label: "LFO", icon: "🌊" },
     { type: "gain", label: "Gain", icon: "🔊" },
     { type: "filter", label: "Filter", icon: "🎛️" },
     { type: "output", label: "Output", icon: "🔌" },
